@@ -1,5 +1,7 @@
 ## Learned User Preferences
 
+- Morten delegates editorial publication decisions for dieselpris.no. When publication is within the current task scope, use your own judgment and publish sufficiently sourced, independently reviewed articles without asking for per-article approval. Follow any narrower limits on scheduled runs and get separate authorization for social posts.
+
 - User-facing Norwegian copy should read for drivers and fleet owners: short, plain language, correct orthography (å, ø, æ); when fixing wording or spelling, review **all** visible copy across pages and avoid developer-meta phrasing (e.g. "when we have data" instead of what the user needs to know).
 - For market and price UI, metadata, and share copy, labels and timestamps should reflect the **quoted market/exchange reference** rather than ingest time; keep the last visible tick's date consistent with the latest daily observation; explain futures and "change" in plain language; keep indicative, futures/model-based framing and avoid implying a lookup of the user's local pump price.
 - For stacked pump-price charts, list hover/tooltip rows **top-of-stack first** so reading the card matches the picture; keep **andel avgifter** / tax-share hints and labels (e.g. whether MVA is included) aligned with side or detail breakdown views.

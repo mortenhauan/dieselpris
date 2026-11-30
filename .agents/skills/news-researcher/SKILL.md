@@ -334,12 +334,8 @@ One-line list of sources checked, so the redaktør can judge coverage.
 
 ## Handing off to news-article-writer
 
-After presenting the brief, offer:
-
-> Vil du at jeg starter news-article-writer-skillen med disse sakene som kilde?
-> Skillen finnes på `.agents/skills/news-article-writer/SKILL.md`.
-
-For a research-only request, your job ends with the brief. If the user already
-authorized research and writing, hand the brief to the
-[news-article-writer skill](../news-article-writer/SKILL.md) and continue without
-asking again. Mandatory independent fact-checking applies before publication.
+For a research-only request, end with the brief. In a full editorial workflow,
+hand qualifying stories to the [news-article-writer skill](../news-article-writer/SKILL.md)
+without asking first. The redaktør makes the publication decision where the
+task allows publication. Research findings alone do not replace independent
+fact-checking. Follow any publication limits in the current task or schedule.

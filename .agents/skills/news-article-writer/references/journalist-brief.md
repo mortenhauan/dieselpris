@@ -15,8 +15,7 @@ They want: what happened, what changes for me, when, and how much.
 
 Write a complete sourced Markdown draft at this exact path:
 {REPOSITORY_ROOT}/editorial/drafts/{SLUG}.md
-Keep it outside public routes. Only implement the Next.js page below after
-the publisher explicitly approves publication.
+Keep it outside public routes. The redaktør decides whether the piece warrants publication and prepares the page for review when publication is within scope.
 
 ## The story
 {FACTUAL_BRIEF — what happened, specific numbers, dates, who voted
@@ -61,7 +60,7 @@ what, what is confirmed vs pending}
   text-sm">
 - No word or line limit; give the story the depth its evidence requires
 - Function style: const Page = () => {
-- The editor registers the article in lib/news-articles.ts only after publisher approval
+- The editor registers the article in lib/news-articles.ts for the reviewed publication version
 - Sources: {SOURCES_LIST}
 
 Write the complete file.

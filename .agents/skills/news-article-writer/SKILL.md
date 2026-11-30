@@ -25,7 +25,7 @@ Articles are held to the spirit of the Norwegian press ethics code, adapted for 
 
 ## Redaktør Workflow
 
-When the user wants new articles, act as redaktør first:
+When the user wants new articles, act as redaktør first. Morten delegates the editorial decision on dieselpris.no to the agent. In a task that permits website publication, decide whether to publish and carry the decision through without asking for per-article approval. Publish only timely, useful, sufficiently sourced stories that pass both independent checks. Follow any narrower scope for the current task or scheduled run. Social publishing requires separate authorization.
 
 ### 1. Evaluate sources
 
@@ -59,7 +59,7 @@ the mandatory independent review below still applies.
 
 After journalists deliver:
 
-- Keep drafts under `editorial/drafts/` until publisher approval. Only then create the public route and add its index entry.
+- Keep working drafts under `editorial/drafts/`. When you select a story for publication, prepare the route and index entry locally for review. Push them only once the final version passes both reviews and the production build.
 - Run `pnpm dlx ultracite check` and `pnpm typecheck`
 - Verify article reads like journalism, not a government summary
 
@@ -94,8 +94,7 @@ in the task response. Technical checks alone do not constitute fact-checking.
 
 If independent review or required source access is unavailable, report the
 missing check and leave the article as a draft. Do not claim approval or
-publish an unchecked article. Publication readiness does not itself authorize
-deployment; follow the user's publishing instructions.
+publish an unchecked article. When publication is within the current task scope, make the final editorial decision, commit only the reviewed files, push to the production branch, and verify the live article, news index and sitemap. Record the decision and the reviews under `editorial/`.
 
 ## Article Technical Spec
 
@@ -189,7 +188,7 @@ export default Page;
 
 ### Index registration
 
-Only after publisher approval, add an entry to `lib/news-articles.ts`. Drafts stay under `editorial/drafts/`, outside `app/`. Never backdate a new draft. For substantive revisions preserve `publishedAtIso`, set `modifiedAtIso` and `updateNote` on the index entry; the article layout and sitemap use those fields.
+Add an entry to `lib/news-articles.ts` only for an article selected for publication within the task scope. Drafts stay under `editorial/drafts/`, outside `app/`. Never backdate a new draft. For substantive revisions preserve `publishedAtIso`, set `modifiedAtIso` and `updateNote` on the index entry; the article layout and sitemap use those fields.
 
 Approved index entry:
 
