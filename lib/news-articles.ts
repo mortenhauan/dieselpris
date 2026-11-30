@@ -28,6 +28,14 @@ const entries: NewsIndexEntry[] = [
   {
     category: "Nyhet",
     intro:
+      "Fra 1. desember øker CO₂-avgiften på svensk autodiesel med 2,40 svenske kroner per liter før moms. Se hva det kan bety for en fylling.",
+    publishedAtIso: "2026-11-30T20:42:58Z",
+    slug: "svensk-dieselavgift-desember",
+    title: "Svensk dieselavgift øker 1. desember 2026",
+  },
+  {
+    category: "Nyhet",
+    intro:
       "Dieselråvaren falt 10 prosent i dollar fra 16. til 23. november. En svakere krone dempet fallet til rundt 83 øre per liter i beregnet råvarekostnad.",
     publishedAtIso: "2026-11-24T16:15:48Z",
     slug: "dieselravaren-falt-ti-prosent-pa-en-uke",
