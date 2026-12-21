@@ -28,6 +28,14 @@ const entries: NewsIndexEntry[] = [
   {
     category: "Nyhet",
     intro:
+      "Fra 1. januar 2027 går særavgiftene på ren fossil autodiesel ned 73 øre per liter før MVA. Se hva det betyr for en fylling på 400 liter.",
+    publishedAtIso: "2026-12-21T18:36:22Z",
+    slug: "dieselavgifter-2027-vedtatt",
+    title: "Stortinget har vedtatt lavere avgifter på autodiesel i 2027",
+  },
+  {
+    category: "Nyhet",
+    intro:
       "Fra 1. desember øker CO₂-avgiften på svensk autodiesel med 2,40 svenske kroner per liter før moms. Se hva det kan bety for en fylling.",
     publishedAtIso: "2026-11-30T20:42:58Z",
     slug: "svensk-dieselavgift-desember",

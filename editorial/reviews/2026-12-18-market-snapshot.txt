@@ -1,0 +1,28 @@
+Markedsuttrekk 18. desember 2026. Siste rad er en observasjon fra dagens dagsbar og ikke presentert som bekreftet sluttkurs.
+
+$ node --import tsx scripts/fetch-current-prices.ts
+Fetching prices from TradingView + Norges Bank…
+
+USD/NOK  9.9963  (Norges Bank, 2026-12-18)
+
+ICE Low Sulphur Gasoil  ICEEUR:ULS1!  (siste 7 dager)
+  Dato        Open      High       Low     Close   Endring  NOK/L
+  ─────────────────────────────────────────────────────────
+  2026-12-10  1024.50  1037.25  1007.50  1015.50     +0.00  8.47
+  2026-12-11  1005.00  1007.25   974.50   983.25    -32.25  8.29
+  2026-12-14   979.00   991.25   962.25   966.25    -17.00  8.23
+  2026-12-15   962.00   975.00   951.00   957.00     -9.25  8.22
+  2026-12-16   961.75   999.50   945.75   986.00    +29.00  8.49
+  2026-12-17   998.00  1036.00   996.00  1027.25    +41.25  8.78
+  2026-12-18  1029.50  1035.00  1010.75  1028.00     +0.75  8.74
+
+ICE ULS1 siste 48t  (timesintervall)
+  ▁▂▂▃▄▄▄▄▄▄▅▅▅▅▅▆▆▆▆██▇▇▇██▇███████▇▇▇▆▆▆▇▆▇▇█▇██
+  Lav: 970.50  Høy: 1036.00  Total endring: +56.25 USD/mt
+
+ICE Brent Crude  ICEEUR:BRN1!
+  █▃▃▁▄▇█  (2026-12-10 → 2026-12-18)
+  Siste: 90.24 USD/fat  Endring: +0.58  7d-høy: 90.87  7d-lav: 82.61
+
+NB: Råvareprisen er en futuresreferanse, ikke en lokal pumpepris.
+Pumpeprisestimatet inkluderer datobestemte avgifter, modellert distribusjon og MVA.
