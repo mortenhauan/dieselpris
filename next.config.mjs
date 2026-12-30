@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   cacheComponents: true,
+  experimental: {
+    inlineCss: true,
+  },
   partialPrefetching: true,
   cacheLife: {
     dieselPrices: {

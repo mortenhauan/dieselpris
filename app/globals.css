@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../app");
+@source "../components";
+@source not "../**/*.md";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
