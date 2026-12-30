@@ -13,39 +13,47 @@ export interface RegionPriceProfile {
 
 export const DEFAULT_REGION_ID: RegionId = "national";
 
+/**
+ * Calibrated against SSB Table 09654 national monthly diesel averages vs. ICE ULS1 + fossil duties
+ * (Dec 2025–Nov 2026 implied spread ~3.85–3.90 kr/l ex MVA). Regional offsets are illustrative
+ * teaching assumptions, not official regional margin statistics.
+ */
+export const NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER = 3.8 as const;
+
 export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
   {
-    distributionNokPerLiter: 3.5,
+    distributionNokPerLiter: NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
     factors: [
-      "Nasjonalt beregningseksempel når ingen bestemt landsdel er valgt.",
-      "Bruker et fast modellert påslag før MVA — ikke en målt snittpris fra stasjoner.",
+      "Brukes som standard når ingen bestemt landsdel er valgt.",
+      "Dekker modellert lager, frakt, biodrivstoffinnblanding, drift og kjedemargin.",
+      "Et forenklet modellanslag før MVA — ikke en målt bruttomargin fra stasjoner.",
     ],
     id: "national",
     inRegionPhrase: "i Norge",
     label: "Hele Norge",
     shortLabel: "Norge",
     summary:
-      "Nasjonalt beregningseksempel for distribusjon og påslag i prismodellen.",
+      "Nasjonalt referanseanslag i prismodellen, kalibrert mot historisk spenn mellom børspris og SSBs landssnitt.",
   },
   {
-    distributionNokPerLiter: 3.2,
+    distributionNokPerLiter: 3.5,
     factors: [
       "Tett mellom stasjonene gir ofte hardere lokal priskonkurranse.",
-      "Høy trafikk og stort volum kan gi lavere kostnad per liter.",
-      "Prisen kan fortsatt variere mye mellom kjeder og bydeler.",
+      "Høy trafikk og kort vei fra større terminaler kan gi lavere kostnad per liter.",
+      "Prisen kan fortsatt variere flere kroner mellom kjeder, bydeler og ukedager.",
     ],
     id: "ost",
     inRegionPhrase: "på Østlandet",
     label: "Østlandet",
     shortLabel: "Østlandet",
     summary:
-      "Ofte lavere påslag i områder med mange stasjoner og høy omsetning.",
+      "Lavest modellert påslag i områder med mange stasjoner, høy omsetning og tett lokal konkurranse.",
   },
   {
-    distributionNokPerLiter: 3.35,
+    distributionNokPerLiter: 3.7,
     factors: [
-      "Kysttrafikk og ferietrafikk kan gi større utslag i perioder.",
-      "Noen områder har tett konkurranse, andre har langt mellom stasjonene.",
+      "Kyst- og ferietrafikk kan gi større prisutslag i perioder.",
+      "Tett konkurranse i byområdene, lengre avstander i indre strøk.",
       "Lokale kampanjer og hvilke kjeder som finnes i området betyr ofte mer enn landsdel alene.",
     ],
     id: "sor",
@@ -53,13 +61,13 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
     label: "Sørlandet",
     shortLabel: "Sørlandet",
     summary:
-      "Ligger ofte nær det nasjonale anslaget, men påvirkes av sesongtrafikk og lokal konkurranse.",
+      "Modellert påslag rett under landsanslaget, men lokale prissykluser og sesongtrafikk gir store utslag.",
   },
   {
-    distributionNokPerLiter: 3.45,
+    distributionNokPerLiter: 3.8,
     factors: [
-      "Byområder kan ha sterk konkurranse og lavere påslag.",
-      "Fjorder, ferger og mer krevende logistikk kan trekke kostnaden opp andre steder.",
+      "Byområder kan ha sterk konkurranse og tydelige prisfall mellom prisløft.",
+      "Fjorder, ferger og mer krevende logistikk kan trekke kostnaden opp utenfor byene.",
       "Prisforskjellen mellom nabostasjoner kan fortsatt være stor samme dag.",
     ],
     id: "vest",
@@ -67,13 +75,13 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
     label: "Vestlandet",
     shortLabel: "Vestlandet",
     summary:
-      "Store forskjeller mellom byområder og mer krevende kyst- og fjordlogistikk.",
+      "Modellert på linje med landsanslaget — store forskjeller mellom byområder og fjord- og kystlogistikk.",
   },
   {
-    distributionNokPerLiter: 3.7,
+    distributionNokPerLiter: 4,
     factors: [
-      "Lengre avstander og færre alternative stasjoner kan gi svakere pristrykk.",
-      "Byområder kan ligge lavere enn distriktene i samme region.",
+      "Lengre avstander og færre konkurrerende stasjoner kan gi svakere pristrykk.",
+      "Byområder ligger ofte merkbart lavere enn distriktene i samme region.",
       "Vær, vinterdrift og lokal logistikk kan gi ekstra utslag.",
     ],
     id: "midt",
@@ -81,21 +89,21 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
     label: "Midt-Norge",
     shortLabel: "Midt-Norge",
     summary:
-      "Litt høyere modellert påslag enn det nasjonale anslaget, særlig utenfor byene.",
+      "Litt høyere modellert påslag enn landsanslaget, særlig i distriktene utenfor byene.",
   },
   {
-    distributionNokPerLiter: 4.1,
+    distributionNokPerLiter: 4.4,
     factors: [
-      "Lange transportetapper gir ofte høyere kostnader per liter.",
-      "Færre stasjoner og svakere lokal konkurranse kan holde prisene oppe.",
-      "Vær og regularitet i transporten kan gi større variasjon enn sørpå.",
+      "Færre stasjoner og svakere lokal konkurranse gjør at prisene ofte presses mindre ned mellom prisløft.",
+      "Lange transportetapper gir høyere logistikkostnader per liter.",
+      "Vær, vinterkvalitet og regularitet i transporten kan gi større variasjon enn sørpå.",
     ],
     id: "nord",
     inRegionPhrase: "i Nord-Norge",
     label: "Nord-Norge",
     shortLabel: "Nord-Norge",
     summary:
-      "Høyest modellert påslag på grunn av lange avstander og mer krevende logistikk.",
+      "Høyest modellert påslag på grunn av svakere lokal konkurranse, lange avstander og krevende logistikk.",
   },
 ] as const;
 

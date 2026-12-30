@@ -1,4 +1,7 @@
-import { getRegionPriceProfile } from "@/lib/regional-price-model";
+import {
+  getRegionPriceProfile,
+  NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
+} from "@/lib/regional-price-model";
 import type { RegionId } from "@/lib/regional-price-model";
 
 export interface PumpPriceRates {
@@ -25,7 +28,7 @@ type ScheduledComparisonDieselRates = ComparisonDieselRates & {
 /** Stortingets vedtak 326 og 331 for 2027. */
 export const ROAD_DIESEL_2027_RATES = {
   co2: 5.13,
-  defaultDistribution: 3.5,
+  defaultDistribution: NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
   effectiveFrom: "2027-01-01",
   mvaRate: 0.25,
   veibruks: 0.84,
@@ -45,42 +48,42 @@ export const ROAD_DIESEL_2027_RATES = {
 export const PUMP_PRICE_RATE_SCHEDULE: readonly ScheduledPumpPriceRates[] = [
   {
     co2: 3.17,
-    defaultDistribution: 3.5,
+    defaultDistribution: NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
     effectiveFrom: "2024-01-01",
     mvaRate: 0.25,
     veibruks: 2.71,
   },
   {
     co2: 3.79,
-    defaultDistribution: 3.5,
+    defaultDistribution: NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
     effectiveFrom: "2025-01-01",
     mvaRate: 0.25,
     veibruks: 2.69,
   },
   {
     co2: 4.42,
-    defaultDistribution: 3.5,
+    defaultDistribution: NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
     effectiveFrom: "2026-01-01",
     mvaRate: 0.25,
     veibruks: 2.28,
   },
   {
     co2: 4.42,
-    defaultDistribution: 3.5,
+    defaultDistribution: NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
     effectiveFrom: "2026-04-01",
     mvaRate: 0.25,
     veibruks: 0,
   },
   {
     co2: 3.09,
-    defaultDistribution: 3.5,
+    defaultDistribution: NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
     effectiveFrom: "2026-05-01",
     mvaRate: 0.25,
     veibruks: 0,
   },
   {
     co2: 4.42,
-    defaultDistribution: 3.5,
+    defaultDistribution: NATIONAL_DISTRIBUTION_MARGIN_NOK_PER_LITER,
     effectiveFrom: "2026-09-01",
     mvaRate: 0.25,
     veibruks: 2.28,

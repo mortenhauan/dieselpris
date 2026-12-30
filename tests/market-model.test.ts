@@ -186,7 +186,7 @@ test("adopted 2027 road diesel duties take effect on 1 January", () => {
   assert.equal(december.veibruks, 2.28);
   assert.equal(january.co2, 5.13);
   assert.equal(january.veibruks, 0.84);
-  const januaryBeforeVat = 10 + 3.5 + 0.84 + 5.13;
+  const januaryBeforeVat = 10 + 3.8 + 0.84 + 5.13;
   assert.equal(january.mva, januaryBeforeVat * 0.25);
   assert.equal(january.total, januaryBeforeVat * 1.25);
   assert.equal(

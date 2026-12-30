@@ -17,30 +17,30 @@ import { cn } from "@/lib/utils";
 const marginComponents = [
   {
     description:
-      "Lokal konkurranse mellom kjedene betyr ofte mest for hva du faktisk betaler på pumpa.",
+      "Konkurransetilsynet peker på at lokal konkurranse avgjør hvor langt prisene presses ned mellom nasjonale prisløft.",
     icon: TrendingUp,
     impact: "Ofte viktigst",
     title: "Lokal konkurranse",
   },
   {
     description:
-      "Lengre transport, ferger og krevende logistikk gir høyere kostnad per liter.",
+      "Lengre transport, ferger og mer krevende logistikk gir høyere kostnad per liter utenfor de største markedene.",
     icon: Truck,
     impact: "Mer utslag i distriktene",
     title: "Avstand og logistikk",
   },
   {
     description:
-      "Ubetjente stasjoner ligger ofte lavere enn betjente stasjoner langs hovedveiene.",
+      "Ubetjente stasjoner og lavpriskjeder ligger ofte lavere enn betjente stasjoner langs hovedveiene.",
     icon: Store,
     impact: "Varierer med kjede",
     title: "Stasjonstype",
   },
   {
     description:
-      "Prisen kan svinge flere kroner gjennom uka — også mellom nabostasjoner samme dag.",
+      "Konkurransetilsynet måler ofte 5–6 kroner i prisforskjell gjennom samme uke — langt mer enn forskjellen mellom landsdeler.",
     icon: MapPin,
-    impact: "Følg lokale priser",
+    impact: "Opptil 5–6 kr i uka",
     title: "Tidspunkt",
   },
 ];
@@ -49,16 +49,34 @@ interface RegionalMarginsProps {
   selectedRegionId: RegionId;
 }
 
+const regionCardCtaLabel = (
+  regionId: RegionId,
+  shortLabel: string,
+  isSelected: boolean
+): string => {
+  if (isSelected) {
+    return regionId === "national"
+      ? "Viser nasjonalt anslag"
+      : "Viser anslag for denne regionen";
+  }
+  return regionId === "national"
+    ? "Vis nasjonalt anslag"
+    : `Vis tall for ${shortLabel}`;
+};
+
 export const RegionalMargins = ({ selectedRegionId }: RegionalMarginsProps) => (
   <section className="border-t border-border bg-background py-14 md:py-20">
     <div className="mx-auto max-w-6xl px-6">
-      <div className="mb-10 max-w-2xl">
+      <div className="mb-10 max-w-3xl">
         <h2 className="mb-2.5 text-2xl font-bold tracking-tight text-foreground md:text-3xl">
           Distribusjon og regionale forskjeller
         </h2>
-        <p className="text-muted-foreground">
-          Mellom børspris og pumpepris ligger lager, transport og stasjonens
-          margin. Velg en region under for å oppdatere beregningene på siden.
+        <p className="text-muted-foreground leading-relaxed">
+          Mellom børspris og pumpepris ligger lager, transport, kostnader til
+          biodrivstoffinnblanding, drift og kjedens bruttomargin. Det finnes
+          ingen offentlig statistikk for bruttomargin per landsdel — tallene
+          under er forenklede modellanslag for å illustrere regionale
+          forskjeller. Velg en region for å oppdatere beregningene på siden.
         </p>
       </div>
 
@@ -100,7 +118,7 @@ export const RegionalMargins = ({ selectedRegionId }: RegionalMarginsProps) => (
               )}
             >
               <div>
-                <div className="mb-3 flex items-start justify-between gap-2">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-foreground">
                       {region.label}
@@ -112,7 +130,8 @@ export const RegionalMargins = ({ selectedRegionId }: RegionalMarginsProps) => (
                     ) : null}
                   </div>
                   <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold tabular-nums text-foreground">
-                    {formatNbKr(region.distributionNokPerLiter, 2)} kr/l før MVA
+                    Anslag {formatNbKr(region.distributionNokPerLiter, 2)} kr/l
+                    før MVA
                   </span>
                 </div>
                 <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
@@ -132,9 +151,7 @@ export const RegionalMargins = ({ selectedRegionId }: RegionalMarginsProps) => (
               </div>
               <div className="mt-5 flex items-center gap-1 text-xs font-semibold text-primary">
                 <span>
-                  {isSelected
-                    ? "Viser anslag for denne regionen"
-                    : `Vis tall for ${region.shortLabel}`}
+                  {regionCardCtaLabel(region.id, region.shortLabel, isSelected)}
                 </span>
                 {isSelected ? null : (
                   <ArrowRight
