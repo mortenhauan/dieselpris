@@ -19,11 +19,9 @@ import {
 import { isoDateToUtcNoonMs } from "@/lib/chart-time-axis";
 import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
 import {
-  forecastPumpPriceComponents,
-  PROPOSED_2027_PUMP_PRICE_RATES,
+  pumpPriceComponents,
   PUMP_PRICE_STACK_LAYERS,
   PUMP_PRICE_STACK_LAYERS_TOOLTIP,
-  usesProposedPumpPriceRates,
 } from "@/lib/pump-price-model";
 import type { PumpPriceLayerKey } from "@/lib/pump-price-model";
 import { getRegionPriceProfile } from "@/lib/regional-price-model";
@@ -70,7 +68,6 @@ type StackedFuturesRow = {
   price_nok_liter: number;
   session_pump_low: number;
   session_pump_high: number;
-  usesProposedRates: boolean;
 } & Record<PumpPriceLayerKey, number> & { total: number };
 
 const toStackedFutures = function toStackedFutures(
@@ -82,7 +79,7 @@ const toStackedFutures = function toStackedFutures(
   return contracts.map((c) => {
     const price_nok_liter =
       Math.round(((c.last_price * exchangeRate) / litersPerTon) * 100) / 100;
-    const parts = forecastPumpPriceComponents(
+    const parts = pumpPriceComponents(
       price_nok_liter,
       regionId,
       c.duty_at_utc_ymd
@@ -91,12 +88,12 @@ const toStackedFutures = function toStackedFutures(
       Math.round(((c.low * exchangeRate) / litersPerTon) * 100) / 100;
     const rawHighNokLiter =
       Math.round(((c.high * exchangeRate) / litersPerTon) * 100) / 100;
-    const partsLow = forecastPumpPriceComponents(
+    const partsLow = pumpPriceComponents(
       rawLowNokLiter,
       regionId,
       c.duty_at_utc_ymd
     );
-    const partsHigh = forecastPumpPriceComponents(
+    const partsHigh = pumpPriceComponents(
       rawHighNokLiter,
       regionId,
       c.duty_at_utc_ymd
@@ -117,7 +114,6 @@ const toStackedFutures = function toStackedFutures(
       session_pump_high,
       session_pump_low,
       total: parts.total,
-      usesProposedRates: usesProposedPumpPriceRates(c.duty_at_utc_ymd),
       veibruks: parts.veibruks,
     };
   });
@@ -195,11 +191,6 @@ const FuturesChartTooltip = ({ active, payload }: FuturesChartTooltipProps) => {
       <p className="mb-2 text-sm font-semibold tabular-nums text-foreground">
         {formatKrPerLiter(row.total)}
       </p>
-      {row.usesProposedRates ? (
-        <p className="mb-2 max-w-60 text-xs text-muted-foreground">
-          Med foreslåtte avgifter for 2027. Ikke vedtatt.
-        </p>
-      ) : null}
       <div className="space-y-1">
         {PUMP_PRICE_STACK_LAYERS_TOOLTIP.map((layer) => (
           <div key={layer.key} className="flex justify-between gap-4 text-xs">
@@ -264,7 +255,9 @@ export const FuturesForecast = ({
 
   const [firstRow] = stackedData;
   const lastRow = stackedData.at(-1);
-  const hasProposedRates = stackedData.some((row) => row.usesProposedRates);
+  const hasMonthsAfter2027 = contracts.some(
+    (contract) => contract.duty_at_utc_ymd >= "2028-01-01"
+  );
   const firstTotal = firstRow?.total ?? 0;
   const lastTotal = lastRow?.total ?? 0;
   const priceDiff = lastTotal - firstTotal;
@@ -306,26 +299,9 @@ export const FuturesForecast = ({
             Tallene bygger på månedlige ICE-kontrakter og speiler grovt hva
             markedet priser inn for diesellevering den måneden — nivået det
             faktisk handles til. Ment som oversikt, ikke eksakte kjøpspriser på
-            stasjon. Beregningen bruker den oppgitte valutakursen og avgiftene
-            for leveringsmåneden, med 1. i måneden som avgiftsdato.
+            stasjon. Beregningen bruker den oppgitte valutakursen og de vedtatte
+            avgiftssatsene for fossil autodiesel den 1. i hver leveringsmåned.
           </p>
-          {hasProposedRates ? (
-            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-              <span className="font-medium text-foreground">
-                Foreløpige avgifter fra januar 2027:
-              </span>{" "}
-              Anslagene bruker regjeringens forslag om CO₂-avgift på 5,13 kr/l
-              og veibruksavgift på 1,84 kr/l, begge uten mva. Mva. er 25 %.
-              Forslaget er ikke vedtatt og kan bli endret.{" "}
-              <a
-                href={PROPOSED_2027_PUMP_PRICE_RATES.sourceUrl}
-                className="underline underline-offset-4 hover:text-foreground"
-              >
-                Se avgiftsforslaget
-              </a>
-              .
-            </p>
-          ) : null}
         </div>
         {firstRow && lastRow && stackedData.length >= 2 ? (
           <p className={`text-sm font-medium tabular-nums ${priceDiffClass}`}>
@@ -438,11 +414,6 @@ export const FuturesForecast = ({
                   >
                     Børsdag {row.quote_date}
                   </time>
-                  {row.usesProposedRates ? (
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      Foreslåtte avgifter
-                    </span>
-                  ) : null}
                 </td>
                 <td className="hidden md:table-cell px-4 py-3 text-right tabular-nums text-foreground">
                   {formatKrPerLiter(row.session_pump_low)}
@@ -467,13 +438,12 @@ export const FuturesForecast = ({
         })}{" "}
         USD/NOK ({exchangeDate ?? "ukjent dato"}) · ICE lavsvovel gasoil
       </p>
-      {hasProposedRates ? (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Modellen bruker satsene for fossil diesel. Innblanding av biodrivstoff
-          kan gi andre avgifter. For måneder etter 2027 videreføres de
-          foreslåtte 2027-satsene som en forutsetning.
-        </p>
-      ) : null}
+      <p className="mt-2 text-xs text-muted-foreground">
+        Innblanding av biodrivstoff kan gi andre avgifter.
+        {hasMonthsAfter2027
+          ? " For leveringsmåneder etter 2027 bruker prognosen 2027-satsene som utgangspunkt."
+          : null}
+      </p>
     </div>
   );
 };

@@ -140,8 +140,15 @@ export const DieselUseCaseComparison = ({
         <li>
           Satsene gjelder {dutyReferenceDate}. De midlertidige CO₂-kuttene for
           fiske gjaldt til 1. september 2026. For fiske bare i nære farvann
-          gjaldt nullsatsen fra 1. mai til 31. august. Ordinære og reduserte
-          satser er tilbake fra 1. september.{" "}
+          gjaldt nullsatsen fra 1. mai til 31. august. Fra 1. januar 2027 er
+          drivstoff til fiske og fangst fritatt for CO₂-avgift.{" "}
+          <Link
+            className="text-foreground underline underline-offset-2"
+            href="/nyheter/fiskeflaten-co2-kompensasjon-dokumentasjon-2027"
+          >
+            Les om fritaket
+          </Link>
+          .{" "}
           <a
             className="text-foreground underline underline-offset-2"
             href="https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/saravgifter/om/mineralske-produkter/"

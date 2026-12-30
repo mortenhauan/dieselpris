@@ -22,15 +22,14 @@ type ScheduledComparisonDieselRates = ComparisonDieselRates & {
   effectiveFrom: string;
 };
 
-/** Regjeringens forslag, kun til prognosen. Ikke vedtatte satser. */
-export const PROPOSED_2027_PUMP_PRICE_RATES = {
+/** Stortingets vedtak 326 og 331 for 2027. */
+export const ROAD_DIESEL_2027_RATES = {
   co2: 5.13,
+  defaultDistribution: 3.5,
   effectiveFrom: "2027-01-01",
   mvaRate: 0.25,
-  sourceUrl:
-    "https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/avgiftssatser-2027/id3173439/",
-  veibruks: 1.84,
-} as const;
+  veibruks: 0.84,
+} as const satisfies ScheduledPumpPriceRates;
 
 /**
  * Avgiftene følger datoen i historikken.
@@ -86,7 +85,15 @@ export const PUMP_PRICE_RATE_SCHEDULE: readonly ScheduledPumpPriceRates[] = [
     mvaRate: 0.25,
     veibruks: 2.28,
   },
+  ROAD_DIESEL_2027_RATES,
 ] as const;
+
+const FISHING_DIESEL_2027_RATES = {
+  co2: 0,
+  effectiveFrom: ROAD_DIESEL_2027_RATES.effectiveFrom,
+  mvaRate: ROAD_DIESEL_2027_RATES.mvaRate,
+  veibruks: 0,
+} as const satisfies ScheduledComparisonDieselRates;
 
 export const ANLEGGSDIESEL_RATE_SCHEDULE: readonly ScheduledComparisonDieselRates[] =
   [
@@ -114,6 +121,12 @@ export const ANLEGGSDIESEL_RATE_SCHEDULE: readonly ScheduledComparisonDieselRate
       mvaRate: 0.25,
       veibruks: 0,
     },
+    {
+      co2: ROAD_DIESEL_2027_RATES.co2,
+      effectiveFrom: ROAD_DIESEL_2027_RATES.effectiveFrom,
+      mvaRate: ROAD_DIESEL_2027_RATES.mvaRate,
+      veibruks: 0,
+    },
   ] as const;
 
 /**
@@ -127,6 +140,7 @@ export const FISKE_FJERNE_RATE_SCHEDULE: readonly ScheduledComparisonDieselRates
     { co2: 1.11, effectiveFrom: "2026-01-01", mvaRate: 0.25, veibruks: 0 },
     { co2: 0, effectiveFrom: "2026-04-01", mvaRate: 0.25, veibruks: 0 },
     { co2: 1.11, effectiveFrom: "2026-09-01", mvaRate: 0.25, veibruks: 0 },
+    FISHING_DIESEL_2027_RATES,
   ] as const;
 
 /**
@@ -139,6 +153,7 @@ export const FISKE_NAERE_OG_FJERNE_RATE_SCHEDULE: readonly ScheduledComparisonDi
     { co2: 2.76, effectiveFrom: "2026-01-01", mvaRate: 0.25, veibruks: 0 },
     { co2: 0, effectiveFrom: "2026-04-01", mvaRate: 0.25, veibruks: 0 },
     { co2: 2.76, effectiveFrom: "2026-09-01", mvaRate: 0.25, veibruks: 0 },
+    FISHING_DIESEL_2027_RATES,
   ] as const;
 
 /**
@@ -151,6 +166,7 @@ export const FISKE_KUN_NAERE_RATE_SCHEDULE: readonly ScheduledComparisonDieselRa
     { co2: 4.42, effectiveFrom: "2026-01-01", mvaRate: 0.25, veibruks: 0 },
     { co2: 0, effectiveFrom: "2026-05-01", mvaRate: 0.25, veibruks: 0 },
     { co2: 4.42, effectiveFrom: "2026-09-01", mvaRate: 0.25, veibruks: 0 },
+    FISHING_DIESEL_2027_RATES,
   ] as const;
 
 const [FIRST_PUMP_PRICE_RATES] = PUMP_PRICE_RATE_SCHEDULE;
@@ -158,6 +174,17 @@ const [FIRST_ANLEGGSDIESEL_RATES] = ANLEGGSDIESEL_RATE_SCHEDULE;
 const [FIRST_FISKE_FJERNE_RATES] = FISKE_FJERNE_RATE_SCHEDULE;
 const [FIRST_FISKE_NAERE_OG_FJERNE_RATES] = FISKE_NAERE_OG_FJERNE_RATE_SCHEDULE;
 const [FIRST_FISKE_KUN_NAERE_RATES] = FISKE_KUN_NAERE_RATE_SCHEDULE;
+
+const osloDutyDateFormatter = new Intl.DateTimeFormat("sv-SE", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "Europe/Oslo",
+  year: "numeric",
+});
+
+/** Local calendar date for today's duties, independent of the latest market observation. */
+export const getOsloDutyDate = (at: Date): string =>
+  osloDutyDateFormatter.format(at);
 
 const normalizeRateDate = function normalizeRateDate(
   atDate?: string | Date
@@ -170,10 +197,6 @@ const normalizeRateDate = function normalizeRateDate(
   }
   return atDate.toISOString().slice(0, 10);
 };
-
-export const usesProposedPumpPriceRates = (atDate: string | Date): boolean =>
-  (normalizeRateDate(atDate) ?? "") >=
-  PROPOSED_2027_PUMP_PRICE_RATES.effectiveFrom;
 
 export const getPumpPriceRates = function getPumpPriceRates(
   atDate?: string | Date
@@ -333,22 +356,6 @@ export const pumpPriceComponents = function pumpPriceComponents(
     rawNokPerLiter,
     distributionNokPerLiterForEstimate(regionId, atDate),
     getPumpPriceRates(atDate)
-  );
-};
-
-/** Prognosen bruker foreslåtte 2027-satser fra januar, også videre i tid. */
-export const forecastPumpPriceComponents = function forecastPumpPriceComponents(
-  rawNokPerLiter: number,
-  regionId: RegionId,
-  atDate: string | Date
-): PumpPriceComponents {
-  const rates = getPumpPriceRates(atDate);
-  return pumpPriceComponentsWithRates(
-    rawNokPerLiter,
-    distributionNokPerLiterForEstimate(regionId, atDate),
-    usesProposedPumpPriceRates(atDate)
-      ? { ...rates, ...PROPOSED_2027_PUMP_PRICE_RATES }
-      : rates
   );
 };
 

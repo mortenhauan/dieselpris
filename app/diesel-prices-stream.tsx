@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { DieselBrentLogChart } from "@/components/diesel-brent-log-chart";
@@ -11,7 +12,10 @@ import { TaxBreakdown } from "@/components/tax-breakdown";
 import { TaxExplainer } from "@/components/tax-explainer";
 import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
 import { getDieselPricesData } from "@/lib/get-diesel-prices";
-import { rawPlusPublicDutiesNokPerLiter } from "@/lib/pump-price-model";
+import {
+  getOsloDutyDate,
+  rawPlusPublicDutiesNokPerLiter,
+} from "@/lib/pump-price-model";
 import { getRegionPriceProfile } from "@/lib/regional-price-model";
 import type { RegionId } from "@/lib/regional-price-model";
 import { siteSummaryDescriptionForRegion } from "@/lib/site-seo-copy";
@@ -30,7 +34,8 @@ export const DieselPricesStream = async ({
   const exchangeRate = data.exchange_rate.usd_nok;
   const hasLive = currentPrice !== null;
   const rawPrice = currentPrice?.price_nok_liter ?? null;
-  const dutyReferenceDate = data.market_date ?? data.fetched_at.slice(0, 10);
+  await connection();
+  const dutyReferenceDate = getOsloDutyDate(new Date());
   const priceNokLiterPlusDuties =
     rawPrice === null
       ? null

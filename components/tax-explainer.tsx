@@ -1,8 +1,13 @@
 "use client";
 
 import { Truck, Leaf, Receipt, ArrowRight } from "lucide-react";
+import Link from "next/link";
 
-import { getPumpPriceRates, pumpPriceComponents } from "@/lib/pump-price-model";
+import {
+  getPumpPriceRates,
+  pumpPriceComponents,
+  ROAD_DIESEL_2027_RATES,
+} from "@/lib/pump-price-model";
 import type { RegionId } from "@/lib/regional-price-model";
 
 const fmtKr = (n: number): string =>
@@ -40,9 +45,10 @@ export const TaxExplainer = ({
     dutyReferenceDate >= "2026-05-01" && dutyReferenceDate < "2026-09-01";
   const current2025 =
     dutyReferenceDate >= "2025-01-01" && dutyReferenceDate < "2026-01-01";
+  const current2027 = dutyReferenceDate >= ROAD_DIESEL_2027_RATES.effectiveFrom;
   const current2026Ordinary =
     (dutyReferenceDate >= "2026-01-01" && dutyReferenceDate < "2026-04-01") ||
-    dutyReferenceDate >= "2026-09-01";
+    (dutyReferenceDate >= "2026-09-01" && !current2027);
 
   const veibruksTrend = (() => {
     if (rates.veibruks === 0) {
@@ -95,25 +101,20 @@ export const TaxExplainer = ({
 
   const historicalRows = [
     {
-      co2: "3,17",
-      current: false,
-      total: "5,88",
-      vei: "2,71",
-      year: "2024",
-    },
-    {
-      co2: "3,79",
-      current: current2025,
-      total: "6,48",
-      vei: "2,69",
-      year: "2025",
+      co2: fmtKr(ROAD_DIESEL_2027_RATES.co2),
+      current: current2027,
+      total: fmtKr(
+        ROAD_DIESEL_2027_RATES.veibruks + ROAD_DIESEL_2027_RATES.co2
+      ),
+      vei: fmtKr(ROAD_DIESEL_2027_RATES.veibruks),
+      year: "2027 (fra 1. jan.)",
     },
     {
       co2: "4,42",
-      current: current2026April,
-      total: "4,42",
-      vei: "0",
-      year: "2026 (1. april–30. april)",
+      current: current2026Ordinary,
+      total: "6,70",
+      vei: "2,28",
+      year: "2026 (1. jan.–31. mars og 1. sep.–31. des.)",
     },
     {
       co2: "3,09",
@@ -124,10 +125,24 @@ export const TaxExplainer = ({
     },
     {
       co2: "4,42",
-      current: current2026Ordinary,
-      total: "6,70",
-      vei: "2,28",
-      year: "2026 (1. jan.–31. mars og fra 1. sep.)",
+      current: current2026April,
+      total: "4,42",
+      vei: "0",
+      year: "2026 (1. april–30. april)",
+    },
+    {
+      co2: "3,79",
+      current: current2025,
+      total: "6,48",
+      vei: "2,69",
+      year: "2025",
+    },
+    {
+      co2: "3,17",
+      current: false,
+      total: "5,88",
+      vei: "2,71",
+      year: "2024",
     },
   ];
 
@@ -166,9 +181,10 @@ export const TaxExplainer = ({
           <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
             Veibruksavgiften var 0 kr/l fra 1. april til 31. august 2026. Fra 1.
             mai til 31. august var CO₂-avgiften 3,09 kr/l for autodiesel og 1,92
-            kr/l for anleggsdiesel. Fra 1. september er satsene igjen 2,28 kr/l
-            i veibruksavgift og 4,42 kr/l i CO₂-avgift for autodiesel.
-            Historiske beregninger bruker satsene for hver enkelt dato.
+            kr/l for anleggsdiesel. Fra 1. september til 31. desember 2026 var
+            satsene 2,28 kr/l i veibruksavgift og 4,42 kr/l i CO₂-avgift for
+            autodiesel. Historiske beregninger bruker satsene for hver enkelt
+            dato.
           </p>
           <p className="mt-3 text-xs text-muted-foreground">
             Kilder:{" "}
@@ -243,8 +259,15 @@ export const TaxExplainer = ({
               Faste avgifter per liter (ekskl. MVA)
             </p>
             <p className="mt-2 text-sm text-muted-foreground max-w-3xl">
-              Tabellen under viser satsene som er lagt inn i prisestimatene,
-              inkludert de midlertidige kuttene våren og sommeren 2026.
+              Satsene for fossil autodiesel i prisestimatene, inkludert de
+              midlertidige kuttene i 2026.{" "}
+              <Link
+                className="text-foreground underline underline-offset-2 hover:text-accent"
+                href="/nyheter/dieselavgifter-2027-vedtatt"
+              >
+                Les om dieselavgiftene fra 1. januar 2027
+              </Link>
+              .
             </p>
           </div>
           <div className="overflow-x-visible md:overflow-x-auto">

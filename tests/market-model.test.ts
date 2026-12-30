@@ -10,11 +10,14 @@ import {
 } from "../lib/norges-bank-usd-nok";
 import type { NorgesBankUsdNokSeries } from "../lib/norges-bank-usd-nok";
 import {
-  forecastPumpPriceComponents,
   getAnleggsdieselRates,
+  getFiskeFjerneFarvannRates,
   getFiskeKunNaereFarvannRates,
+  getFiskeNaereOgFjerneFarvannRates,
+  getOsloDutyDate,
   getPumpPriceRates,
   pumpPriceComponents,
+  rawPlusPublicDutiesNokPerLiter,
 } from "../lib/pump-price-model";
 import { articleJsonLd } from "../lib/site-structured-data";
 
@@ -137,17 +140,29 @@ test("calendar filling applies duties daily but ends at the last real quote", ()
   );
 });
 
-test("2027 proposals affect forecasts only, with VAT on the full amount", () => {
-  const historical = pumpPriceComponents(10, "national", "2027-01-01");
-  const forecast = forecastPumpPriceComponents(10, "national", "2027-01-01");
-  assert.equal(historical.co2, 4.42);
-  assert.equal(forecast.co2, 5.13);
-  assert.equal(forecast.veibruks, 1.84);
-  assert.equal(forecast.mva, (10 + 3.5 + 5.13 + 1.84) * 0.25);
-  assert.equal(forecast.total, (10 + 3.5 + 5.13 + 1.84) * 1.25);
+test("adopted 2027 road diesel duties take effect on 1 January", () => {
+  const beforeMidnight = getOsloDutyDate(new Date("2026-12-31T22:59:59Z"));
+  const atMidnight = getOsloDutyDate(new Date("2026-12-31T23:00:00Z"));
+  assert.equal(beforeMidnight, "2026-12-31");
+  assert.equal(atMidnight, "2027-01-01");
+
+  const december = pumpPriceComponents(10, "national", beforeMidnight);
+  const january = pumpPriceComponents(10, "national", atMidnight);
+  assert.equal(getAnleggsdieselRates(beforeMidnight).co2, 4.42);
+  assert.equal(getAnleggsdieselRates(atMidnight).co2, 5.13);
+  assert.equal(getFiskeFjerneFarvannRates(atMidnight).co2, 0);
+  assert.equal(getFiskeNaereOgFjerneFarvannRates(atMidnight).co2, 0);
+  assert.equal(getFiskeKunNaereFarvannRates(atMidnight).co2, 0);
+  assert.equal(december.co2, 4.42);
+  assert.equal(december.veibruks, 2.28);
+  assert.equal(january.co2, 5.13);
+  assert.equal(january.veibruks, 0.84);
+  const januaryBeforeVat = 10 + 3.5 + 0.84 + 5.13;
+  assert.equal(january.mva, januaryBeforeVat * 0.25);
+  assert.equal(january.total, januaryBeforeVat * 1.25);
   assert.equal(
-    forecastPumpPriceComponents(10, "national", "2026-12-01").co2,
-    4.42
+    rawPlusPublicDutiesNokPerLiter(10, "2027-01-01"),
+    (10 + 0.84 + 5.13) * 1.25
   );
 });
 

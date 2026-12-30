@@ -16,11 +16,11 @@ The model is used by the current price breakdown, the 90-day history chart, and 
 
 Regional selection is layered on top through [`regional-price-model.ts`](./regional-price-model.ts). Public taxes remain national, while the modeled `distribution` part can vary by selected region.
 
-## Foreløpige avgifter i prisprognosen
+## Avgifter i prisprognosen
 
-`forecastPumpPriceComponents` bruker regjeringens [forslag til avgiftssatser for 2027](https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/avgiftssatser-2027/id3173439/) fra leveringsdato `2027-01-01`: CO₂ `5,13 kr/l`, veibruksavgift `1,84 kr/l` og MVA `25 %`. Satsene gjelder fossil diesel; modellen beregner ikke en egen biodrivstoffandel. Forslaget ligger separat fra den ordinære satsplanen, så dagens pris og historikken ikke tar i bruk et budsjettforslag som vedtatte avgifter.
+Prognosen bruker samme satsplan som prisestimatet og historikken. De vedtatte 2027-satsene for fossil autodiesel gjelder fra 1. januar 2027 og brukes i alle prognoseberegninger fra og med leveringsmåneden januar. For senere leveringsår bruker prognosen siste sats i planen som utgangspunkt.
 
-Prognosens hovedanslag, lav/høy, avgiftsandeler og prisforskjell bruker samme satser. Berørte måneder merkes som «Foreslåtte avgifter» i tabellen og med forbehold i grafens tooltip. Innledningen oppgir satsene og lenker til kilden. For leveringsmåneder etter 2027 videreføres forslaget som en uttrykkelig forutsetning. Når endelige satser er vedtatt, må både satsplanen og prognosens forslag/merking oppdateres.
+Dagens prisestimat kombinerer siste tilgjengelige råvarepris med avgiftene for dagens dato i Norge. Råvareprisen viser fortsatt datoen for børsobservasjonen.
 
 ## Historical handling
 
@@ -31,6 +31,7 @@ The tax schedule is date-aware. This matters because the 90-day chart can span a
 - `2026-04-01`: midlertidig `veibruksavgift 0`, `CO2-avgift 4.42`, `MVA 25%` (innført for veidiesel etter regjeringens oppfølging 30.03.2026)
 - `2026-05-01`: midlertidig `veibruksavgift 0`, `CO2-avgift 3.09`, `MVA 25%` (lagt inn i appen etter Stortingets vedtak for autodiesel)
 - `2026-09-01`: tilbake til ordinære 2026-satser (`2.28` / `4.42`)
+- `2027-01-01`: `veibruksavgift 0.84`, `CO2-avgift 5.13`, `MVA 25%` for fossil autodiesel. Se [Stortingets vedtak 326 og 331](https://www.stortinget.no/no/Saker-og-publikasjoner/Vedtak/Vedtak/Sak/?p=200450).
 
 Kuttene trådte i kraft fra april/mai og utløp 1. september 2026. Se [Skatteetatens oversikt over midlertidige satser](https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/saravgifter/om/mineralske-produkter/) og [Finansdepartementets forskrift fra 1. mai](https://www.regjeringen.no/no/aktuelt/forskrift-om-redusert-co2-avgift-trer-i-kraft-1.-mai/id3158130/). Dette er historiske perioder, ikke avventende kutt.
 
@@ -57,6 +58,8 @@ CO₂-avgift på mineralolje til fiske har tre forskjellige satstabeller, basert
 | Kun nære farvann       | 3,79 | 4,42 (generell) | 4,42               | 594 (→ 0) | **Ikke iverksatt** |
 
 «Kun nære» har 0 kr/l i CO₂-avgift fra 1. mai til 31. august 2026, og ordinær sats fra 1. september. Dette er lagt inn i `FISKE_KUN_NAERE_RATE_SCHEDULE`.
+
+Fra 1. januar 2027 bruker anleggsdiesel den generelle CO₂-satsen på 5,13 kr/l. Drivstoff til fiske og fangst er fritatt etter [Lovvedtak 29, § 12-10](https://www.stortinget.no/no/Saker-og-publikasjoner/Vedtak/Beslutninger/Lovvedtak/2026-2027/vedtak-202627-029/).
 
 Alle tre schedules bruker veibruksavgift 0 og MVA 25 %. `estimateComparisonPriceNokPerLiter` er den generiske prisformelen som brukes for alle sammenligningsrader.
 
