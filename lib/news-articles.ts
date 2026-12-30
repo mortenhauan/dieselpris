@@ -28,6 +28,14 @@ const entries: NewsIndexEntry[] = [
   {
     category: "Nyhet",
     intro:
+      "CO₂-fritaket gjelder fra 1. januar 2027. Kompensasjonen som utbetales samme år, gjelder fisket i 2026 og får varslede krav til dokumentasjon.",
+    publishedAtIso: "2026-12-30T09:39:45Z",
+    slug: "fiskeflaten-co2-kompensasjon-dokumentasjon-2027",
+    title: "Fiskeflåten får CO₂-fritak fra 1. januar",
+  },
+  {
+    category: "Nyhet",
+    intro:
       "Fra 1. januar 2027 går særavgiftene på ren fossil autodiesel ned 73 øre per liter før MVA. Se hva det betyr for en fylling på 400 liter.",
     publishedAtIso: "2026-12-21T18:36:22Z",
     slug: "dieselavgifter-2027-vedtatt",
