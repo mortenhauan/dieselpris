@@ -25,11 +25,6 @@ const sitemap = function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
       url: new URL("/nyheter", SITE_URL).href,
     },
-    {
-      url: new URL("/om", SITE_URL).href,
-      changeFrequency: "monthly",
-      priority: 0.4,
-    },
     ...newsEntries,
   ];
 };

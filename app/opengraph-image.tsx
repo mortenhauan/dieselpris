@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Dieselpris.no – forstå bedre råvarepriser og avgifter på diesel i Norge";
+  "Dieselpris.no – forstå råvarepris, avgifter og dieselpris i Norge";
 export const contentType = "image/png";
 export const size = { height: 630, width: 1200 };
 
@@ -11,7 +11,7 @@ export default function OpenGraphImage() {
       style={{
         alignItems: "center",
         background:
-          "linear-gradient(145deg, #0f172a 0%, #1e293b 55%, #0f172a 100%)",
+          "linear-gradient(145deg, #101e3b 0%, #19315c 55%, #112242 100%)",
         display: "flex",
         flexDirection: "row",
         height: "100%",
@@ -29,11 +29,11 @@ export default function OpenGraphImage() {
       >
         <div
           style={{
-            background: "linear-gradient(90deg, #22c55e, #16a34a)",
+            background: "linear-gradient(90deg, #f06423, #f59e0b)",
             borderRadius: 6,
             height: 8,
-            marginBottom: 36,
-            width: 120,
+            marginBottom: 32,
+            width: 112,
           }}
         />
         <div
@@ -42,7 +42,7 @@ export default function OpenGraphImage() {
             display: "flex",
             fontSize: 68,
             fontWeight: 700,
-            letterSpacing: -1,
+            letterSpacing: -1.2,
             lineHeight: 1.05,
           }}
         >
@@ -50,25 +50,26 @@ export default function OpenGraphImage() {
         </div>
         <div
           style={{
-            color: "#94a3b8",
+            color: "#dbeafe",
             display: "flex",
             flexDirection: "column",
-            fontSize: 26,
+            fontSize: 27,
             fontWeight: 500,
             lineHeight: 1.35,
-            marginTop: 20,
+            marginTop: 22,
           }}
         >
-          <div>Forstå bedre råvarepriser og avgifter på diesel i Norge.</div>
+          <div>Forstå råvarepris, avgifter og dieselpris i Norge.</div>
           <div
             style={{
-              color: "#64748b",
-              fontSize: 22,
-              fontWeight: 500,
-              marginTop: 12,
+              color: "#93c5fd",
+              fontSize: 21,
+              fontWeight: 400,
+              marginTop: 14,
             }}
           >
-            Se sammenhengen mellom råvare, avgifter og utviklingen over tid.
+            Veiledende literpris, historikk og terminkurser for bilister og
+            flåteeiere.
           </div>
         </div>
       </div>
@@ -82,80 +83,94 @@ export default function OpenGraphImage() {
       >
         <svg
           width="360"
-          height="240"
-          viewBox="0 0 360 240"
+          height="250"
+          viewBox="0 0 360 250"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
           <line
             x1="0"
-            y1="40"
+            y1="45"
             x2="360"
-            y2="40"
-            stroke="#334155"
+            y2="45"
+            stroke="#29487d"
             strokeWidth="2"
             strokeDasharray="6 6"
           />
           <line
             x1="0"
-            y1="120"
+            y1="125"
             x2="360"
-            y2="120"
-            stroke="#334155"
+            y2="125"
+            stroke="#29487d"
             strokeWidth="2"
             strokeDasharray="6 6"
           />
           <line
             x1="0"
-            y1="200"
+            y1="205"
             x2="360"
-            y2="200"
-            stroke="#334155"
+            y2="205"
+            stroke="#29487d"
             strokeWidth="2"
             strokeDasharray="6 6"
           />
 
+          <rect x="28" y="150" width="44" height="55" rx="6" fill="#3b5e94" />
+          <rect x="28" y="122" width="44" height="24" rx="5" fill="#2c8c99" />
+          <rect x="28" y="96" width="44" height="22" rx="5" fill="#f06423" />
+
+          <rect x="108" y="138" width="44" height="67" rx="6" fill="#3b5e94" />
+          <rect x="108" y="110" width="44" height="24" rx="5" fill="#2c8c99" />
+          <rect x="108" y="82" width="44" height="24" rx="5" fill="#f06423" />
+
+          <rect x="188" y="156" width="44" height="49" rx="6" fill="#3b5e94" />
+          <rect x="188" y="128" width="44" height="24" rx="5" fill="#2c8c99" />
+          <rect x="188" y="102" width="44" height="22" rx="5" fill="#f06423" />
+
+          <rect x="268" y="126" width="44" height="79" rx="6" fill="#3b5e94" />
+          <rect x="268" y="98" width="44" height="24" rx="5" fill="#2c8c99" />
+          <rect x="268" y="70" width="44" height="24" rx="5" fill="#f06423" />
+
           <path
-            d="M 20 180 L 100 100 L 180 140 L 260 60 L 340 80"
-            stroke="#22c55e"
-            strokeWidth="6"
+            d="M 50 96 L 130 82 L 210 102 L 290 70"
+            stroke="#f8fafc"
+            strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-
           <circle
-            cx="20"
-            cy="180"
-            r="8"
-            fill="#0f172a"
-            stroke="#22c55e"
-            strokeWidth="4"
+            cx="50"
+            cy="96"
+            r="6"
+            fill="#101e3b"
+            stroke="#f8fafc"
+            strokeWidth="3"
           />
           <circle
-            cx="100"
-            cy="100"
-            r="8"
-            fill="#0f172a"
-            stroke="#22c55e"
-            strokeWidth="4"
+            cx="130"
+            cy="82"
+            r="6"
+            fill="#101e3b"
+            stroke="#f8fafc"
+            strokeWidth="3"
           />
           <circle
-            cx="180"
-            cy="140"
-            r="8"
-            fill="#0f172a"
-            stroke="#22c55e"
-            strokeWidth="4"
+            cx="210"
+            cy="102"
+            r="6"
+            fill="#101e3b"
+            stroke="#f8fafc"
+            strokeWidth="3"
           />
           <circle
-            cx="260"
-            cy="60"
-            r="8"
-            fill="#0f172a"
-            stroke="#22c55e"
-            strokeWidth="4"
+            cx="290"
+            cy="70"
+            r="7"
+            fill="#f06423"
+            stroke="#f8fafc"
+            strokeWidth="3"
           />
-          <circle cx="340" cy="80" r="8" fill="#22c55e" />
         </svg>
       </div>
     </div>,

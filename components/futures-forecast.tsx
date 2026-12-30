@@ -1,7 +1,5 @@
 "use client";
 
-import { Info } from "lucide-react";
-import type { ReactNode } from "react";
 import {
   Area,
   AreaChart,
@@ -11,17 +9,14 @@ import {
   YAxis,
 } from "recharts";
 
-import {
-  Tooltip as HintTooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { InfoPopover } from "@/components/info-popover";
 import { isoDateToUtcNoonMs } from "@/lib/chart-time-axis";
 import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
+import { formatNbKr, formatNbShortDate } from "@/lib/format-nb";
 import {
-  pumpPriceComponents,
   PUMP_PRICE_STACK_LAYERS,
   PUMP_PRICE_STACK_LAYERS_TOOLTIP,
+  pumpPriceComponents,
 } from "@/lib/pump-price-model";
 import type { PumpPriceLayerKey } from "@/lib/pump-price-model";
 import { getRegionPriceProfile } from "@/lib/regional-price-model";
@@ -33,8 +28,8 @@ interface Contract {
   duty_at_utc_ymd: string;
   contract_month: string;
   last_price: number;
-  high: number;
-  low: number;
+  high: number | null;
+  low: number | null;
   change: number;
   change_percent: number;
 }
@@ -47,15 +42,12 @@ interface FuturesForecastProps {
 }
 
 const Y_STEP_KR = 5;
-const HINT_CLASS =
-  "max-w-[min(22rem,calc(100vw-2rem))] text-xs leading-relaxed px-3 py-2.5 font-normal normal-case tracking-normal";
 
-const sessionDayRangeHintBody = (): ReactNode => (
+const sessionDayRangeHintBody = () => (
   <p>
-    Laveste og høyeste nivå for denne månedskontrakten i siste ICE-handelsdag vi
-    har kurser for (lav- og høyeste dagsnotering). Omregnet til pumpeanslag med
-    samme valutakurs og avgifter som «Estimert pumpepris» — ikke
-    minutt-for-minutt siste døgn.
+    Laveste og høyeste dagsnotering for denne månedskontrakten på siste børsdag,
+    omregnet til kr/l med samme valutakurs og avgifter som estimatet. Viser ikke
+    forventet billigste og dyreste pumpepris den måneden.
   </p>
 );
 
@@ -66,8 +58,9 @@ type StackedFuturesRow = {
   timeMs: number;
   price: number;
   price_nok_liter: number;
-  session_pump_low: number;
-  session_pump_high: number;
+  session_pump_low: number | null;
+  session_pump_high: number | null;
+  deltaFromFirst: number;
 } & Record<PumpPriceLayerKey, number> & { total: number };
 
 const toStackedFutures = function toStackedFutures(
@@ -76,7 +69,7 @@ const toStackedFutures = function toStackedFutures(
   regionId: RegionId,
   litersPerTon: number
 ): StackedFuturesRow[] {
-  return contracts.map((c) => {
+  const rows = contracts.map((c) => {
     const price_nok_liter =
       Math.round(((c.last_price * exchangeRate) / litersPerTon) * 100) / 100;
     const parts = pumpPriceComponents(
@@ -84,39 +77,52 @@ const toStackedFutures = function toStackedFutures(
       regionId,
       c.duty_at_utc_ymd
     );
-    const rawLowNokLiter =
-      Math.round(((c.low * exchangeRate) / litersPerTon) * 100) / 100;
-    const rawHighNokLiter =
-      Math.round(((c.high * exchangeRate) / litersPerTon) * 100) / 100;
-    const partsLow = pumpPriceComponents(
-      rawLowNokLiter,
-      regionId,
-      c.duty_at_utc_ymd
-    );
-    const partsHigh = pumpPriceComponents(
-      rawHighNokLiter,
-      regionId,
-      c.duty_at_utc_ymd
-    );
-    const session_pump_low = Math.min(partsLow.total, partsHigh.total);
-    const session_pump_high = Math.max(partsLow.total, partsHigh.total);
+
+    let session_pump_low: number | null = null;
+    let session_pump_high: number | null = null;
+    if (c.low !== null && c.high !== null) {
+      const rawLowNokLiter =
+        Math.round(((c.low * exchangeRate) / litersPerTon) * 100) / 100;
+      const rawHighNokLiter =
+        Math.round(((c.high * exchangeRate) / litersPerTon) * 100) / 100;
+      const partsLow = pumpPriceComponents(
+        rawLowNokLiter,
+        regionId,
+        c.duty_at_utc_ymd
+      );
+      const partsHigh = pumpPriceComponents(
+        rawHighNokLiter,
+        regionId,
+        c.duty_at_utc_ymd
+      );
+      session_pump_low = Math.min(partsLow.total, partsHigh.total);
+      session_pump_high = Math.max(partsLow.total, partsHigh.total);
+    }
+
     return {
       co2: parts.co2,
       contract_code: c.contract_code,
-      quote_date: c.quote_date,
-      timeMs: isoDateToUtcNoonMs(c.duty_at_utc_ymd),
       contract_month: c.contract_month,
+      deltaFromFirst: 0,
       distribution: parts.distribution,
       mva: parts.mva,
       price: c.last_price,
       price_nok_liter,
+      quote_date: c.quote_date,
       raw: parts.raw,
       session_pump_high,
       session_pump_low,
+      timeMs: isoDateToUtcNoonMs(c.duty_at_utc_ymd),
       total: parts.total,
       veibruks: parts.veibruks,
     };
   });
+
+  const firstTotal = rows[0]?.total ?? 0;
+  for (const row of rows) {
+    row.deltaFromFirst = row.total - firstTotal;
+  }
+  return rows;
 };
 
 const yScaleFromTotals = function yScaleFromTotals(totals: number[]): {
@@ -136,32 +142,17 @@ const yScaleFromTotals = function yScaleFromTotals(totals: number[]): {
 };
 
 const formatKrPerLiter = function formatKrPerLiter(value: number): string {
-  return `${value.toLocaleString("nb-NO", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} kr/L`;
+  return `${formatNbKr(value, 2)} kr/l`;
 };
 
-const Hint = ({ label, children }: { label: string; children: ReactNode }) => (
-  <HintTooltip>
-    <TooltipTrigger asChild>
-      <button
-        type="button"
-        className="inline-flex shrink-0 rounded-full p-0.5 text-muted-foreground/55 outline-none transition-colors hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
-        aria-label={`Forklaring: ${label}`}
-      >
-        <Info className="h-3.5 w-3.5" aria-hidden />
-      </button>
-    </TooltipTrigger>
-    <TooltipContent
-      side="top"
-      align="start"
-      sideOffset={6}
-      className={HINT_CLASS}
-    >
-      {children}
-    </TooltipContent>
-  </HintTooltip>
-);
-
-const LAYER_LEGEND = PUMP_PRICE_STACK_LAYERS.map((l) => l.name).join(" → ");
+const formatSignedDelta = function formatSignedDelta(delta: number): string {
+  const rounded = Math.round(delta * 100) / 100;
+  if (rounded === 0) {
+    return "0,00 kr";
+  }
+  const sign = rounded > 0 ? "+" : "−";
+  return `${sign}${formatNbKr(Math.abs(rounded), 2)} kr`;
+};
 
 const formatYAxisKr = function formatYAxisKr(value: number): string {
   return `${value} kr`;
@@ -181,47 +172,49 @@ const FuturesChartTooltip = ({ active, payload }: FuturesChartTooltipProps) => {
   const taxSharePercent = row.total > 0 ? (totalTaxes / row.total) * 100 : null;
   const showFooter = taxSharePercent !== null || row.price > 0;
   return (
-    <div className="min-w-[200px] rounded-lg border border-border bg-card p-3 shadow-lg">
-      <p className="mb-2 text-sm font-medium text-foreground">
+    <div className="min-w-[215px] rounded-xl border border-border bg-card p-3.5 shadow-lg">
+      <p className="text-sm font-semibold text-foreground">
         {row.contract_month}
       </p>
       <p className="mb-2 text-xs text-muted-foreground">
-        Børsdag {row.quote_date}
+        Børsdag {formatNbShortDate(row.quote_date)}
       </p>
-      <p className="mb-2 text-sm font-semibold tabular-nums text-foreground">
+      <p className="mb-2.5 text-sm font-semibold tabular-nums text-foreground">
         {formatKrPerLiter(row.total)}
       </p>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {PUMP_PRICE_STACK_LAYERS_TOOLTIP.map((layer) => (
-          <div key={layer.key} className="flex justify-between gap-4 text-xs">
-            <span className="text-muted-foreground">{layer.name}</span>
+          <div
+            key={layer.key}
+            className="flex items-center justify-between gap-4 text-xs"
+          >
+            <span className="flex items-center gap-2 text-muted-foreground">
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: layer.color }}
+              />
+              {layer.name}
+            </span>
             <span className="tabular-nums text-foreground">
-              {row[layer.key].toLocaleString("nb-NO", {
-                maximumFractionDigits: 2,
-                minimumFractionDigits: 2,
-              })}{" "}
-              kr
+              {formatNbKr(row[layer.key], 2)} kr
             </span>
           </div>
         ))}
       </div>
       {showFooter ? (
-        <div className="mt-2 space-y-1.5 border-t border-border pt-2">
+        <div className="mt-2.5 space-y-1.5 border-t border-border pt-2">
           {taxSharePercent === null ? null : (
             <div className="flex justify-between gap-4 text-xs text-muted-foreground">
               <span>Andel avgifter inkl. MVA</span>
               <span className="font-semibold tabular-nums text-foreground">
-                {taxSharePercent.toFixed(0)}%
+                {taxSharePercent.toFixed(0)}&nbsp;%
               </span>
             </div>
           )}
           {row.price > 0 ? (
-            <p className="text-xs text-muted-foreground tabular-nums">
-              Råvare på børs:{" "}
-              {row.price.toLocaleString("nb-NO", {
-                maximumFractionDigits: 0,
-              })}{" "}
-              USD/MT
+            <p className="text-xs tabular-nums text-muted-foreground">
+              Råvare på børs: {Math.round(row.price).toLocaleString("nb-NO")}{" "}
+              USD/tonn
             </p>
           ) : null}
         </div>
@@ -233,14 +226,14 @@ const FuturesChartTooltip = ({ active, payload }: FuturesChartTooltipProps) => {
 const tickLabel = (timeMs: number) =>
   new Date(timeMs).toLocaleDateString("nb-NO", {
     month: "short",
-    year: "2-digit",
     timeZone: "UTC",
+    year: "2-digit",
   });
 
 export const FuturesForecast = ({
   contracts,
-  exchangeRate,
   exchangeDate,
+  exchangeRate,
   regionId,
 }: FuturesForecastProps) => {
   const region = getRegionPriceProfile(regionId);
@@ -264,65 +257,60 @@ export const FuturesForecast = ({
   const priceDiffPercent = (
     firstTotal > 0 ? (priceDiff / firstTotal) * 100 : 0
   ).toLocaleString("nb-NO", {
-    minimumFractionDigits: 1,
     maximumFractionDigits: 1,
+    minimumFractionDigits: 1,
   });
 
-  let priceDiffClass = "text-muted-foreground";
+  let priceDiffClass = "bg-secondary text-muted-foreground";
   if (priceDiff < 0) {
-    priceDiffClass = "text-emerald-600";
+    priceDiffClass = "bg-emerald-500/12 text-emerald-700";
   } else if (priceDiff > 0) {
-    priceDiffClass = "text-amber-600";
+    priceDiffClass = "bg-red-500/12 text-red-700";
   }
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-6 md:p-8">
+    <div className="rounded-2xl border border-border bg-card p-6 md:p-8">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="mb-2 flex items-center gap-2">
-            <h3 className="text-xl font-bold text-foreground">
-              Pris de neste månedene
+          <div className="mb-2 flex items-center gap-1.5">
+            <h3 className="text-lg font-semibold text-foreground md:text-xl">
+              Beregnet literpris per leveringsmåned ({region.shortLabel})
             </h3>
-            <Hint label="Hva er dette?">
+            <InfoPopover
+              label="Slik beregnes terminprisene"
+              title="Hva er månedlige terminkontrakter?"
+            >
               <p>
-                Et grovt pumpeprisanslag per måned, basert på hva markedet
-                legger til grunn for diesellevering den måneden. Det er ikke det
-                du betaler på en bestemt dag på stasjonen, og det er ikke en
-                spådom om fremtidig pumpepris. Beregningen bruker valutakursen
-                fra Norges Bank, nasjonale avgifter per leveringsmåned
-                (forenklet: 1. i måneden), og en modellert andel for
-                distribusjon i {region.label.toLowerCase()}.
+                En terminkontrakt er en avtale om levering av dieselråvare i en
+                fremtidig måned. Vi bruker dagens børspriser, dagens valutakurs
+                fra Norges Bank, vedtatte avgifter per 1. i hver leveringsmåned
+                og modellert påslag for {region.label}.
               </p>
-            </Hint>
+              <p>
+                Forskjellen fra første til siste måned sammenligner to
+                leveringsmåneder i modellen — ikke mot dagens stasjonspris.
+              </p>
+            </InfoPopover>
           </div>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Tallene bygger på månedlige ICE-kontrakter og speiler grovt hva
-            markedet priser inn for diesellevering den måneden — nivået det
-            faktisk handles til. Ment som oversikt, ikke eksakte kjøpspriser på
-            stasjon. Beregningen bruker den oppgitte valutakursen og de vedtatte
-            avgiftssatsene for fossil autodiesel den 1. i hver leveringsmåned.
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Viser nivået dieselråvare handles til på ICE-børsen for levering i
+            hver måned, med vedtatte avgifter for fossil autodiesel.
           </p>
         </div>
         {firstRow && lastRow && stackedData.length >= 2 ? (
-          <p className={`text-sm font-medium tabular-nums ${priceDiffClass}`}>
+          <p
+            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold tabular-nums ${priceDiffClass}`}
+          >
             {firstRow.contract_month} → {lastRow.contract_month}:{" "}
+            {priceDiff > 0 ? "+" : "−"}
+            {formatNbKr(Math.abs(priceDiff), 2)} kr/l (
             {priceDiff > 0 ? "+" : ""}
-            {priceDiff.toLocaleString("nb-NO", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}{" "}
-            kr/L ({priceDiff > 0 ? "+" : ""}
-            {priceDiffPercent}%)
+            {priceDiffPercent}&nbsp;%)
           </p>
         ) : null}
       </div>
 
-      <p className="mb-3 text-xs text-muted-foreground">
-        Grafen viser de samme prisdelene som «Prissammensetting» (fra bunnen:{" "}
-        {LAYER_LEGEND}).
-      </p>
-
-      <div className="h-[220px] sm:h-[280px] md:h-[340px] w-full">
+      <div className="h-[220px] w-full sm:h-[280px] md:h-[320px]">
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -339,31 +327,31 @@ export const FuturesForecast = ({
               domain={["dataMin", "dataMax"]}
               ticks={monthTicks}
               tickFormatter={tickLabel}
-              tick={{ fill: "oklch(0.50 0.02 250)", fontSize: 11 }}
-              axisLine={{ stroke: "oklch(0.90 0.01 250)" }}
+              tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
+              axisLine={{ stroke: "var(--chart-grid)" }}
               tickLine={false}
-              interval={0}
+              minTickGap={24}
             />
             <YAxis
               tickFormatter={formatYAxisKr}
-              tick={{ fill: "oklch(0.50 0.02 250)", fontSize: 12 }}
+              tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               domain={yDomain}
               ticks={yTicks}
-              width={56}
+              width={52}
             />
             <Tooltip content={FuturesChartTooltip} />
             {PUMP_PRICE_STACK_LAYERS.map((layer) => (
               <Area
                 key={layer.key}
-                type="monotone"
+                type="linear"
                 dataKey={layer.key}
                 name={layer.name}
                 stackId="pump"
                 stroke={layer.color}
                 fill={layer.color}
-                fillOpacity={0.92}
+                fillOpacity={0.94}
                 strokeWidth={0.5}
                 isAnimationActive={false}
               />
@@ -372,76 +360,118 @@ export const FuturesForecast = ({
         </ResponsiveContainer>
       </div>
 
+      <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2">
+        {PUMP_PRICE_STACK_LAYERS_TOOLTIP.map((layer) => (
+          <span
+            key={layer.key}
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: layer.color }}
+            />
+            {layer.name}
+          </span>
+        ))}
+      </div>
+
       <div className="mt-6 overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[280px] text-sm">
           <thead>
             <tr className="border-b border-border bg-secondary/40 text-left">
               <th className="px-4 py-3 font-medium text-muted-foreground">
-                Måned
+                Leveringsmåned
               </th>
-              <th className="hidden md:table-cell px-4 py-3 text-right font-medium text-muted-foreground">
-                <span className="inline-flex w-full items-center justify-end gap-1.5">
-                  Lav
-                  <Hint label="Lav — siste handelsdag">
+              <th className="hidden px-4 py-3 text-right font-medium text-muted-foreground md:table-cell">
+                <span className="inline-flex w-full items-center justify-end gap-1">
+                  Lavest (børsdag)
+                  <InfoPopover
+                    label="Lavest på børsdagen"
+                    side="top"
+                    align="end"
+                  >
                     {sessionDayRangeHintBody()}
-                  </Hint>
+                  </InfoPopover>
                 </span>
               </th>
-              <th className="hidden md:table-cell px-4 py-3 text-right font-medium text-muted-foreground">
-                <span className="inline-flex w-full items-center justify-end gap-1.5">
-                  Høy
-                  <Hint label="Høy — siste handelsdag">
+              <th className="hidden px-4 py-3 text-right font-medium text-muted-foreground md:table-cell">
+                <span className="inline-flex w-full items-center justify-end gap-1">
+                  Høyest (børsdag)
+                  <InfoPopover
+                    label="Høyest på børsdagen"
+                    side="top"
+                    align="end"
+                  >
                     {sessionDayRangeHintBody()}
-                  </Hint>
+                  </InfoPopover>
                 </span>
               </th>
               <th className="px-4 py-3 text-right font-medium text-muted-foreground">
-                Estimert pumpepris
+                Mot første mnd
+              </th>
+              <th className="px-4 py-3 text-right font-medium text-muted-foreground">
+                Veiledende pris
               </th>
             </tr>
           </thead>
           <tbody>
-            {stackedData.map((row) => (
-              <tr
-                key={row.contract_code}
-                className="border-b border-border last:border-b-0"
-              >
-                <td className="px-4 py-3 text-foreground">
-                  {row.contract_month}
-                  <time
-                    dateTime={row.quote_date}
-                    className="mt-1 block text-xs text-muted-foreground"
+            {stackedData.map((row, idx) => {
+              let deltaTone = "text-muted-foreground";
+              if (row.deltaFromFirst < -0.005) {
+                deltaTone = "text-emerald-700";
+              } else if (row.deltaFromFirst > 0.005) {
+                deltaTone = "text-red-700";
+              }
+              return (
+                <tr
+                  key={row.contract_code}
+                  className="border-b border-border last:border-b-0"
+                >
+                  <td className="px-4 py-3 font-medium text-foreground">
+                    {row.contract_month}
+                    <time
+                      dateTime={row.quote_date}
+                      className="mt-0.5 block text-xs font-normal text-muted-foreground"
+                    >
+                      Børsdag {formatNbShortDate(row.quote_date)}
+                    </time>
+                  </td>
+                  <td className="hidden px-4 py-3 text-right tabular-nums text-muted-foreground md:table-cell">
+                    {row.session_pump_low === null
+                      ? "—"
+                      : formatKrPerLiter(row.session_pump_low)}
+                  </td>
+                  <td className="hidden px-4 py-3 text-right tabular-nums text-muted-foreground md:table-cell">
+                    {row.session_pump_high === null
+                      ? "—"
+                      : formatKrPerLiter(row.session_pump_high)}
+                  </td>
+                  <td
+                    className={`px-4 py-3 text-right text-xs font-medium tabular-nums sm:text-sm ${deltaTone}`}
                   >
-                    Børsdag {row.quote_date}
-                  </time>
-                </td>
-                <td className="hidden md:table-cell px-4 py-3 text-right tabular-nums text-foreground">
-                  {formatKrPerLiter(row.session_pump_low)}
-                </td>
-                <td className="hidden md:table-cell px-4 py-3 text-right tabular-nums text-foreground">
-                  {formatKrPerLiter(row.session_pump_high)}
-                </td>
-                <td className="px-4 py-3 text-right text-base font-semibold tabular-nums text-foreground">
-                  {formatKrPerLiter(row.total)}
-                </td>
-              </tr>
-            ))}
+                    {idx === 0 ? "—" : formatSignedDelta(row.deltaFromFirst)}
+                  </td>
+                  <td className="px-4 py-3 text-right text-base font-semibold tabular-nums text-foreground">
+                    {formatKrPerLiter(row.total)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Avgifter etter leveringsmåned (dato 1. i måneden) · Valuta{" "}
+        Avgifter per 1. i hver leveringsmåned · Valuta{" "}
         {exchangeRate.toLocaleString("nb-NO", {
-          minimumFractionDigits: 4,
           maximumFractionDigits: 4,
+          minimumFractionDigits: 4,
         })}{" "}
-        USD/NOK ({exchangeDate ?? "ukjent dato"}) · ICE lavsvovel gasoil
-      </p>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Innblanding av biodrivstoff kan gi andre avgifter.
+        USD/NOK (
+        {exchangeDate ? formatNbShortDate(exchangeDate) : "ukjent dato"}) · ICE
+        lavsvovel gasoil.
         {hasMonthsAfter2027
-          ? " For leveringsmåneder etter 2027 bruker prognosen 2027-satsene som utgangspunkt."
+          ? " Måneder etter 2027 bruker 2027-satsene som utgangspunkt."
           : null}
       </p>
     </div>

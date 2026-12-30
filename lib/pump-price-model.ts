@@ -293,17 +293,21 @@ export type PumpPriceComponents = Record<PumpPriceLayerKey, number> & {
   total: number;
 };
 
-/** Stablet rekkefølge (bunn → topp). Samme farger som paien. */
+/** Stablet rekkefølge (bunn → topp). Samme farger som paien og CSS-tokenene i globals.css. */
 export const PUMP_PRICE_STACK_LAYERS: readonly {
   key: PumpPriceLayerKey;
   name: string;
   color: string;
 }[] = [
-  { color: "#4a5568", key: "distribution", name: "Modellert distribusjon" },
-  { color: "#f59e0b", key: "co2", name: "CO₂-avgift" },
-  { color: "#22c55e", key: "veibruks", name: "Veibruksavgift" },
-  { color: "#1a1a2e", key: "raw", name: "Råvarepris" },
-  { color: "#ef4444", key: "mva", name: "MVA (25 %)" },
+  {
+    color: "var(--chart-distribution)",
+    key: "distribution",
+    name: "Distribusjon og påslag",
+  },
+  { color: "var(--chart-co2)", key: "co2", name: "CO₂-avgift" },
+  { color: "var(--chart-veibruks)", key: "veibruks", name: "Veibruksavgift" },
+  { color: "var(--chart-raw)", key: "raw", name: "Råvarepris" },
+  { color: "var(--chart-mva)", key: "mva", name: "MVA (25 %)" },
 ];
 
 /** Hover/tooltip: øverst på stakken først i listen (som visuelt ovenfra på grafen). */

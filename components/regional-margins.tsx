@@ -1,7 +1,15 @@
-"use client";
+import {
+  ArrowRight,
+  Info,
+  MapPin,
+  Store,
+  TrendingUp,
+  Truck,
+} from "lucide-react";
+import Link from "next/link";
 
-import { MapPin, Truck, TrendingUp, Store, Info } from "lucide-react";
-
+import { formatNbKr } from "@/lib/format-nb";
+import { regionPath } from "@/lib/region-route";
 import { REGION_PRICE_PROFILES } from "@/lib/regional-price-model";
 import type { RegionId } from "@/lib/regional-price-model";
 import { cn } from "@/lib/utils";
@@ -9,28 +17,28 @@ import { cn } from "@/lib/utils";
 const marginComponents = [
   {
     description:
-      "Konkurransetilsynet peker på at lokal konkurranse ofte betyr mye for pumpeprisen.",
+      "Lokal konkurranse mellom kjedene betyr ofte mest for hva du faktisk betaler på pumpa.",
     icon: TrendingUp,
     impact: "Ofte viktigst",
     title: "Lokal konkurranse",
   },
   {
     description:
-      "Lengre transport, ferger og mer krevende logistikk kan gi høyere kostnader.",
+      "Lengre transport, ferger og krevende logistikk gir høyere kostnad per liter.",
     icon: Truck,
     impact: "Mer utslag i distriktene",
     title: "Avstand og logistikk",
   },
   {
     description:
-      "Lavpris og ubetjente stasjoner ligger ofte lavere enn fullservice-stasjoner.",
+      "Ubetjente stasjoner ligger ofte lavere enn betjente stasjoner langs hovedveiene.",
     icon: Store,
     impact: "Varierer med kjede",
     title: "Stasjonstype",
   },
   {
     description:
-      "Samme område kan ha store forskjeller gjennom uka og mellom nabostasjoner.",
+      "Prisen kan svinge flere kroner gjennom uka — også mellom nabostasjoner samme dag.",
     icon: MapPin,
     impact: "Følg lokale priser",
     title: "Tidspunkt",
@@ -42,111 +50,137 @@ interface RegionalMarginsProps {
 }
 
 export const RegionalMargins = ({ selectedRegionId }: RegionalMarginsProps) => (
-  <section className="py-16 md:py-24 border-t border-border">
-    <div className="max-w-6xl mx-auto px-6">
-      <div className="mb-12">
-        <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3 tracking-tight">
-          Distribusjon og margin
+  <section className="border-t border-border bg-background py-14 md:py-20">
+    <div className="mx-auto max-w-6xl px-6">
+      <div className="mb-10 max-w-2xl">
+        <h2 className="mb-2.5 text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+          Distribusjon og regionale forskjeller
         </h2>
-        <p className="text-muted-foreground max-w-xl">
-          Mellom råvarepris og pumpepris kommer distribusjon og margin. Det
-          varierer mellom regioner, men også mye lokalt fra stasjon til stasjon.
+        <p className="text-muted-foreground">
+          Mellom børspris og pumpepris ligger lager, transport og stasjonens
+          margin. Velg en region under for å oppdatere beregningene på siden.
         </p>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+      <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {marginComponents.map((component) => (
-          <div key={component.title} className="bg-secondary rounded-xl p-5">
-            <div className="w-10 h-10 rounded-lg bg-foreground/5 flex items-center justify-center mb-4">
-              <component.icon className="h-5 w-5 text-foreground" />
+          <div
+            key={component.title}
+            className="rounded-2xl border border-border bg-card p-5"
+          >
+            <div className="mb-3.5 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <component.icon className="size-5" aria-hidden />
             </div>
-            <h3 className="font-semibold text-foreground mb-1">
+            <h3 className="mb-1 font-semibold text-foreground">
               {component.title}
             </h3>
-            <p className="text-sm text-muted-foreground mb-3">
+            <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
               {component.description}
             </p>
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               {component.impact}
             </p>
           </div>
         ))}
       </div>
 
-      <div className="bg-card rounded-2xl border border-border overflow-hidden">
-        <div className="p-6 md:p-8 border-b border-border">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-foreground flex items-center justify-center">
-              <MapPin className="h-5 w-5 text-background" />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-foreground">
-                Regionale forskjeller
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Prisestimatet varierer litt per region ut fra transport og
-                konkurranse. Valgt region er markert.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid md:grid-cols-2">
-          {REGION_PRICE_PROFILES.filter(
-            (region) => region.id !== "national"
-          ).map((region) => (
-            <div
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {REGION_PRICE_PROFILES.map((region) => {
+          const isSelected = region.id === selectedRegionId;
+          return (
+            <Link
               key={region.id}
+              href={regionPath(region.id)}
+              aria-current={isSelected ? "page" : undefined}
               className={cn(
-                "p-6 md:p-8 border-b md:border-b-0 md:odd:border-r border-border last:border-b-0",
-                region.id === selectedRegionId && "bg-secondary/40"
+                "group flex flex-col justify-between rounded-2xl border p-6 transition-colors",
+                isSelected
+                  ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+                  : "border-border bg-card hover:border-primary/40 hover:bg-secondary/30"
               )}
             >
-              <div className="flex items-center justify-between mb-4">
-                <h4 className="font-semibold text-foreground">
-                  {region.label}
-                </h4>
-                <span className="text-sm font-bold bg-secondary px-3 py-1 rounded-full">
-                  {region.distributionNokPerLiter.toLocaleString("nb-NO", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-                  kr/L i estimatet
-                </span>
+              <div>
+                <div className="mb-3 flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-foreground">
+                      {region.label}
+                    </h3>
+                    {isSelected ? (
+                      <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                        Valgt
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold tabular-nums text-foreground">
+                    {formatNbKr(region.distributionNokPerLiter, 2)} kr/l før MVA
+                  </span>
+                </div>
+                <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+                  {region.summary}
+                </p>
+                <ul className="space-y-1.5">
+                  {region.factors.map((factor) => (
+                    <li
+                      key={factor}
+                      className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"
+                    >
+                      <span className="mt-0.5 text-primary/50">•</span>
+                      <span>{factor}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <p className="text-sm text-muted-foreground mb-4">
-                {region.summary}
-              </p>
-              <ul className="space-y-2">
-                {region.factors.map((factor) => (
-                  <li
-                    key={factor}
-                    className="text-sm text-muted-foreground flex items-start gap-2"
-                  >
-                    <span className="text-foreground/30 mt-0.5">-</span>
-                    <span>{factor}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+              <div className="mt-5 flex items-center gap-1 text-xs font-semibold text-primary">
+                <span>
+                  {isSelected
+                    ? "Viser anslag for denne regionen"
+                    : `Vis tall for ${region.shortLabel}`}
+                </span>
+                {isSelected ? null : (
+                  <ArrowRight
+                    className="size-3.5 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
+                )}
+              </div>
+            </Link>
+          );
+        })}
       </div>
 
-      <div className="mt-6 bg-accent/10 rounded-xl p-6 flex gap-4">
-        <Info className="h-5 w-5 text-accent shrink-0 mt-0.5" />
-        <div className="text-sm text-muted-foreground">
-          <p className="font-medium text-foreground mb-1">Om estimatene</p>
-          <p className="mb-3">
-            Dette er en enkel modell for å forklare prisforskjeller, ikke en
-            fasit for hver stasjon. Faktiske priser påvirkes av lokal
-            konkurranse, kjede, kampanjer og tidspunkt på dagen og uka.
-          </p>
-          <p>
-            Ser du en annen pumpepris enn estimatet lenger opp, er det som
-            oftest av samme grunn: modellen bruker ett regionalt påslag, mens
-            virkeligheten varierer fra sted til sted og dag til dag.
-          </p>
+      <div className="mt-8 rounded-2xl border border-border bg-secondary/45 p-6">
+        <div className="flex items-start gap-3.5">
+          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Info className="size-4" aria-hidden />
+          </div>
+          <div className="text-sm text-muted-foreground">
+            <h3 className="mb-2 font-semibold text-foreground">
+              Hvorfor kan prisen på din stasjon avvike?
+            </h3>
+            <p className="mb-3 max-w-3xl leading-relaxed">
+              Modellen bruker én europeisk børsreferanse, nasjonale
+              avgiftssatser for fossil diesel og ett anslått påslag per region.
+              Pumpeprisen du møter langs veien avviker ofte fordi:
+            </p>
+            <ul className="grid gap-1.5 text-xs leading-relaxed sm:grid-cols-2">
+              <li>
+                • Stasjonen kjøper inn og justerer prisen til andre tidspunkter
+                enn siste børsdag.
+              </li>
+              <li>
+                • Lokal priskonkurranse, kjede og kampanjer gir store daglige
+                utslag.
+              </li>
+              <li>
+                • Faktisk frakt, margin og stasjonstype varierer mer enn ett
+                regionalt snitt.
+              </li>
+              <li>
+                • Innblanding av biodrivstoff påvirker avgiftsgrunnlaget per
+                liter.
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>

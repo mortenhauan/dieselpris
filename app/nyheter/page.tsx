@@ -6,8 +6,8 @@ import { SITE_URL } from "@/lib/site-url";
 
 const canonical = `${SITE_URL}/nyheter`;
 const description =
-  "Enkel nyhetsoversikt om dieselpris, avgifter og offentlige vedtak som kan påvirke prisen på pumpa.";
-const title = "Nyheter om dieselpris | Dieselpris.no";
+  "Kildebelagte nyheter og forklaringer om dieselpris, råvaremarked, kronekurs og norske drivstoffavgifter for bilister og flåteeiere.";
+const title = "Nyheter og forklaringer om dieselpris | Dieselpris.no";
 
 export const metadata: Metadata = {
   alternates: { canonical },

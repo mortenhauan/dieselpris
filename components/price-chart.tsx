@@ -18,6 +18,8 @@ import {
 } from "@/lib/chart-time-axis";
 import type { DieselPricesHistoricalRow } from "@/lib/diesel-prices-payload";
 import { expandHistoricalTradingToCalendarDays } from "@/lib/expand-historical-to-calendar-days";
+import type { ExpandedHistoricalRow } from "@/lib/expand-historical-to-calendar-days";
+import { formatNbKr, formatNbShortDate } from "@/lib/format-nb";
 import {
   PUMP_PRICE_STACK_LAYERS,
   PUMP_PRICE_STACK_LAYERS_TOOLTIP,
@@ -26,7 +28,7 @@ import {
 import type { PumpPriceLayerKey } from "@/lib/pump-price-model";
 import type { RegionId } from "@/lib/regional-price-model";
 
-type StackedRow = DieselPricesHistoricalRow &
+type StackedRow = ExpandedHistoricalRow &
   Record<PumpPriceLayerKey, number> & { timeMs: number; total: number };
 
 interface PriceChartProps {
@@ -35,10 +37,9 @@ interface PriceChartProps {
 }
 
 const Y_STEP_KR = 5;
-const MONTH_MARKER_STROKE = "oklch(0.88 0.012 250)";
 
 const toStackedRows = function toStackedRows(
-  data: DieselPricesHistoricalRow[],
+  data: ExpandedHistoricalRow[],
   regionId: RegionId
 ): StackedRow[] {
   return data.map((row) => {
@@ -75,11 +76,11 @@ const yScaleFromTotals = function yScaleFromTotals(totals: number[]): {
 };
 
 const formatChartTooltipDate = function formatChartTooltipDate(d: Date) {
-  return d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
-};
-
-const formatChartKr = function formatChartKr(value: number): string {
-  return `${value.toLocaleString("nb-NO", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} kr`;
+  return d.toLocaleDateString("nb-NO", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 };
 
 const formatChartYAxisKr = function formatChartYAxisKr(value: number): string {
@@ -92,7 +93,9 @@ const createMonthTickFormatterMs = function createMonthTickFormatterMs(
   return function formatMonthTick(ms: number): string {
     return new Date(ms).toLocaleDateString(
       "nb-NO",
-      spanYears ? { month: "short", year: "2-digit" } : { month: "short" }
+      spanYears
+        ? { month: "short", timeZone: "UTC", year: "2-digit" }
+        : { month: "short", timeZone: "UTC" }
     );
   };
 };
@@ -117,18 +120,25 @@ const PriceChartTooltip = ({
   const labelDate = dateFromChartTooltipLabel(label);
   const dateHeading =
     labelDate === null
-      ? formatChartTooltipDate(new Date(row.date))
+      ? formatNbShortDate(row.date)
       : formatChartTooltipDate(labelDate);
   const totalTaxes = row.veibruks + row.co2 + row.mva;
   const taxSharePercent = row.total > 0 ? (totalTaxes / row.total) * 100 : null;
   return (
-    <div className="bg-card border border-border rounded-lg p-3 shadow-lg min-w-[200px]">
-      <p className="text-sm text-muted-foreground mb-2">{dateHeading}</p>
+    <div className="min-w-[215px] rounded-xl border border-border bg-card p-3.5 shadow-lg">
+      <p className="text-sm font-semibold text-foreground">{dateHeading}</p>
+      {row.is_carried ? (
+        <p className="mt-0.5 mb-2 text-xs text-muted-foreground">
+          Råvarepris fra siste børsdag ({formatNbShortDate(row.quote_date)})
+        </p>
+      ) : (
+        <div className="mb-2" />
+      )}
       <div className="space-y-1.5">
         {PUMP_PRICE_STACK_LAYERS_TOOLTIP.map((layer) => (
           <div
             key={layer.key}
-            className="flex items-center justify-between gap-4 text-sm"
+            className="flex items-center justify-between gap-4 text-xs"
           >
             <span className="flex items-center gap-2 text-muted-foreground">
               <span
@@ -138,40 +148,37 @@ const PriceChartTooltip = ({
               {layer.name}
             </span>
             <span className="font-medium tabular-nums text-foreground">
-              {formatChartKr(row[layer.key])}
+              {formatNbKr(row[layer.key], 2)} kr
             </span>
           </div>
         ))}
-        <div className="flex items-center justify-between gap-4 border-t border-border pt-2 mt-2 text-sm font-semibold text-foreground">
-          <span>Sum pumpepris</span>
-          <span className="tabular-nums">{formatChartKr(row.total)}</span>
+        <div className="mt-2 flex items-center justify-between gap-4 border-t border-border pt-2 text-sm font-semibold text-foreground">
+          <span>Veiledende pumpepris</span>
+          <span className="tabular-nums">{formatNbKr(row.total, 2)} kr/l</span>
         </div>
         {taxSharePercent === null ? null : (
-          <div className="flex items-center justify-between gap-4 pt-1.5 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-4 pt-1 text-xs text-muted-foreground">
             <span>Andel avgifter inkl. MVA</span>
             <span className="font-semibold tabular-nums text-foreground">
-              {taxSharePercent.toFixed(0)}%
+              {taxSharePercent.toFixed(0)}&nbsp;%
             </span>
           </div>
         )}
       </div>
-      {row.price > 0 && (
-        <p className="text-xs text-muted-foreground/80 mt-2 tabular-nums">
-          {row.price.toLocaleString("nb-NO", {
-            maximumFractionDigits: 0,
-          })}{" "}
-          USD/MT
+      {row.price > 0 || fx !== null ? (
+        <p className="mt-2 border-t border-border pt-2 text-xs tabular-nums text-muted-foreground">
+          {row.price > 0
+            ? `${Math.round(row.price).toLocaleString("nb-NO")} USD/tonn`
+            : null}
+          {row.price > 0 && fx !== null ? " · " : null}
+          {fx === null
+            ? null
+            : `USD/NOK ${fx.toLocaleString("nb-NO", {
+                maximumFractionDigits: 4,
+                minimumFractionDigits: 2,
+              })}`}
         </p>
-      )}
-      {fx !== null && (
-        <p className="text-xs text-muted-foreground/80 mt-2 tabular-nums">
-          USD/NOK{" "}
-          {fx.toLocaleString("nb-NO", {
-            maximumFractionDigits: 4,
-            minimumFractionDigits: 2,
-          })}
-        </p>
-      )}
+      ) : null}
     </div>
   );
 };
@@ -223,8 +230,8 @@ export const PriceChart = ({ data, regionId }: PriceChartProps) => {
   );
 
   return (
-    <div className="w-full">
-      <div className="h-[240px] sm:h-[300px] md:h-[400px] w-full">
+    <div className="flex flex-1 flex-col justify-between w-full">
+      <div className="h-[240px] w-full sm:h-[300px] md:h-[360px]">
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -238,21 +245,21 @@ export const PriceChart = ({ data, regionId }: PriceChartProps) => {
               dataKey="timeMs"
               domain={["dataMin", "dataMax"]}
               scale="time"
-              tick={{ fill: "oklch(0.50 0.02 250)", fontSize: 12 }}
+              tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
               tickFormatter={formatMonthTick}
               tickLine={false}
               ticks={monthTicks}
               type="number"
-              axisLine={{ stroke: "oklch(0.90 0.01 250)" }}
+              axisLine={{ stroke: "var(--chart-grid)" }}
             />
             <YAxis
               tickFormatter={formatChartYAxisKr}
-              tick={{ fill: "oklch(0.50 0.02 250)", fontSize: 12 }}
+              tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               domain={yDomain}
               ticks={yTicks}
-              width={60}
+              width={52}
             />
             <Tooltip content={PriceChartTooltip} />
             {PUMP_PRICE_STACK_LAYERS.map((layer) => (
@@ -264,7 +271,7 @@ export const PriceChart = ({ data, regionId }: PriceChartProps) => {
                 stackId="pump"
                 stroke={layer.color}
                 fill={layer.color}
-                fillOpacity={0.92}
+                fillOpacity={0.94}
                 strokeWidth={0.5}
                 isAnimationActive={false}
               />
@@ -272,7 +279,7 @@ export const PriceChart = ({ data, regionId }: PriceChartProps) => {
             {monthTicks.map((t) => (
               <ReferenceLine
                 key={t}
-                stroke={MONTH_MARKER_STROKE}
+                stroke="var(--chart-grid)"
                 strokeDasharray="4 5"
                 strokeWidth={1}
                 x={t}
@@ -281,14 +288,14 @@ export const PriceChart = ({ data, regionId }: PriceChartProps) => {
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:justify-center">
-        {PUMP_PRICE_STACK_LAYERS.map((layer) => (
+      <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2">
+        {PUMP_PRICE_STACK_LAYERS_TOOLTIP.map((layer) => (
           <span
             key={layer.key}
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
           >
             <span
-              className="size-2 rounded-full shrink-0"
+              className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: layer.color }}
             />
             {layer.name}

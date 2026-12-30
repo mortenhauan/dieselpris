@@ -11,6 +11,13 @@ const utcIsoFromMs = function utcIsoFromMs(ms: number): string {
   return `${y}-${m}-${day}`;
 };
 
+export interface ExpandedHistoricalRow extends DieselPricesHistoricalRow {
+  /** Exchange quote date backing the raw price (differs from `date` on weekends/holidays). */
+  quote_date: string;
+  /** True when the raw price was carried forward from an earlier trading day. */
+  is_carried: boolean;
+}
+
 /**
  * Fills calendar gaps between trading days: carries forward the last quoted
  * råvare (NOK/L and USD/MT), then callers can apply avgifter per kalenderdag.
@@ -18,7 +25,7 @@ const utcIsoFromMs = function utcIsoFromMs(ms: number): string {
 export const expandHistoricalTradingToCalendarDays =
   function expandHistoricalTradingToCalendarDays(
     rows: readonly DieselPricesHistoricalRow[]
-  ): DieselPricesHistoricalRow[] {
+  ): ExpandedHistoricalRow[] {
     if (rows.length === 0) {
       return [];
     }
@@ -38,10 +45,14 @@ export const expandHistoricalTradingToCalendarDays =
       !(Number.isFinite(startMs) && Number.isFinite(endMs)) ||
       endMs < startMs
     ) {
-      return sorted;
+      return sorted.map((row) => ({
+        ...row,
+        is_carried: false,
+        quote_date: row.date.slice(0, 10),
+      }));
     }
 
-    const out: DieselPricesHistoricalRow[] = [];
+    const out: ExpandedHistoricalRow[] = [];
     let carry: DieselPricesHistoricalRow | null = null;
     for (let ms = startMs; ms <= endMs; ms += MS_PER_DAY) {
       const iso = utcIsoFromMs(ms);
@@ -52,10 +63,13 @@ export const expandHistoricalTradingToCalendarDays =
       if (carry === null) {
         continue;
       }
+      const quoteDate = carry.date.slice(0, 10);
       out.push({
         date: iso,
+        is_carried: traded === undefined,
         price: carry.price,
         price_nok_liter: carry.price_nok_liter,
+        quote_date: quoteDate,
         usd_nok: carry.usd_nok,
       });
     }

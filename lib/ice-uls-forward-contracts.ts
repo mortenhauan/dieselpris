@@ -40,8 +40,8 @@ export interface IceUlsContractRow {
   change: number;
   change_percent: number;
   open: number;
-  high: number;
-  low: number;
+  high: number | null;
+  low: number | null;
   previous: number;
   volume: number;
 }
@@ -155,8 +155,8 @@ const lastCloseForSymbol = async function lastCloseForSymbol(
 ): Promise<{
   quoteDate: string;
   volume: number;
-  dayHigh: number;
-  dayLow: number;
+  dayHigh: number | null;
+  dayLow: number | null;
   last: number;
   open: number;
   prev: number;
@@ -180,17 +180,21 @@ const lastCloseForSymbol = async function lastCloseForSymbol(
       return null;
     }
     const settle = lastBar.close;
-    const hi = Number.isFinite(lastBar.max) ? lastBar.max : settle;
-    const lo = Number.isFinite(lastBar.min) ? lastBar.min : settle;
+    const hasHigh = Number.isFinite(lastBar.max) && lastBar.max > 0;
+    const hasLow = Number.isFinite(lastBar.min) && lastBar.min > 0;
+    const dayHigh =
+      hasHigh && hasLow ? round2(Math.max(lastBar.max, lastBar.min)) : null;
+    const dayLow =
+      hasHigh && hasLow ? round2(Math.min(lastBar.max, lastBar.min)) : null;
     const o = Number.isFinite(lastBar.open) ? lastBar.open : settle;
     return {
-      quoteDate: barTimeToExchangeDate(lastBar.time),
-      volume: lastBar.volume,
-      dayHigh: round2(Math.max(hi, lo)),
-      dayLow: round2(Math.min(hi, lo)),
+      dayHigh,
+      dayLow,
       last: settle,
       open: round2(o),
       prev: prevBar.close,
+      quoteDate: barTimeToExchangeDate(lastBar.time),
+      volume: lastBar.volume,
     };
   } catch {
     return null;

@@ -38,7 +38,9 @@ interface HeaderProps {
 const navLinkClass = function navLinkClass(isActive: boolean) {
   return cn(
     "font-medium transition-colors",
-    isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+    isActive
+      ? "text-primary font-semibold"
+      : "text-muted-foreground hover:text-foreground"
   );
 };
 
@@ -46,8 +48,8 @@ const mobileNavLinkClass = function mobileNavLinkClass(isActive: boolean) {
   return cn(
     "rounded-lg px-3 py-3 text-base font-medium transition-colors",
     isActive
-      ? "bg-accent text-foreground"
-      : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+      ? "bg-primary/10 text-primary font-semibold"
+      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
   );
 };
 
@@ -60,8 +62,6 @@ export const Header = ({
   const [mobileOpen, setMobileOpen] = useState(false);
   const sectionBasePath = regionPath(selectedRegionId);
   const showRegionSelect = variant === "region";
-  const showSectionAnchors =
-    showRegionSelect && selectedRegionId !== DEFAULT_REGION_ID;
 
   const closeMobile = useCallback(() => {
     setMobileOpen(false);
@@ -75,23 +75,26 @@ export const Header = ({
   );
 
   return (
-    <header className="sticky top-0 z-50 border-border/50 border-b bg-background/80 backdrop-blur-lg">
-      <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 md:py-4">
+    <header className="sticky top-0 z-50 border-border/60 border-b bg-background/90 backdrop-blur-lg">
+      <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 md:py-3.5">
         <div className="flex items-center gap-3">
           <Link
             className="group flex shrink-0 items-center gap-2.5"
             href="/"
             onClick={closeMobile}
           >
-            <SiteLogoMark className="h-8 w-8 shrink-0 transition-transform group-hover:scale-105" />
+            <SiteLogoMark
+              className="h-8 w-8 shrink-0 transition-transform group-hover:scale-105"
+              decorative
+            />
             <span className="font-semibold text-base text-foreground tracking-tight">
-              dieselpris
+              dieselpris<span className="text-muted-foreground">.no</span>
             </span>
           </Link>
 
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 md:gap-6">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 md:gap-5">
             {showRegionSelect ? (
-              <div className="flex min-w-0 max-w-[min(100%,12rem)] items-center gap-2 sm:max-w-[14rem] md:max-w-none">
+              <div className="flex min-w-0 max-w-[min(100%,11.5rem)] items-center gap-2 sm:max-w-[13rem] md:max-w-none">
                 <span
                   className="hidden font-medium text-muted-foreground text-sm lg:inline"
                   id="region-select-label"
@@ -138,13 +141,6 @@ export const Header = ({
                   aria-label="Hovedmeny"
                   className="flex flex-col gap-1 px-2 pb-6 pt-2"
                 >
-                  <Link
-                    className={mobileNavLinkClass(activeNav === "news")}
-                    href="/nyheter"
-                    onClick={closeMobile}
-                  >
-                    Nyheter
-                  </Link>
                   {showRegionSelect ? (
                     <>
                       <a
@@ -154,24 +150,20 @@ export const Header = ({
                       >
                         Priser
                       </a>
-                      {showSectionAnchors ? (
-                        <>
-                          <a
-                            className={mobileNavLinkClass(false)}
-                            href={`${sectionBasePath}#distribusjon`}
-                            onClick={closeMobile}
-                          >
-                            Distribusjon
-                          </a>
-                          <a
-                            className={mobileNavLinkClass(false)}
-                            href={`${sectionBasePath}#avgifter`}
-                            onClick={closeMobile}
-                          >
-                            Avgifter
-                          </a>
-                        </>
-                      ) : null}
+                      <a
+                        className={mobileNavLinkClass(false)}
+                        href={`${sectionBasePath}#fremover`}
+                        onClick={closeMobile}
+                      >
+                        Fremover
+                      </a>
+                      <a
+                        className={mobileNavLinkClass(false)}
+                        href={`${sectionBasePath}#avgifter`}
+                        onClick={closeMobile}
+                      >
+                        Avgifter
+                      </a>
                     </>
                   ) : (
                     <Link
@@ -182,6 +174,13 @@ export const Header = ({
                       Priser
                     </Link>
                   )}
+                  <Link
+                    className={mobileNavLinkClass(activeNav === "news")}
+                    href="/nyheter"
+                    onClick={closeMobile}
+                  >
+                    Nyheter
+                  </Link>
                 </nav>
               </SheetContent>
             </Sheet>
@@ -190,12 +189,6 @@ export const Header = ({
               aria-label="Hovedmeny"
               className="hidden items-center gap-5 text-sm md:flex lg:gap-6"
             >
-              <Link
-                className={navLinkClass(activeNav === "news")}
-                href="/nyheter"
-              >
-                Nyheter
-              </Link>
               {showRegionSelect ? (
                 <>
                   <a
@@ -204,28 +197,30 @@ export const Header = ({
                   >
                     Priser
                   </a>
-                  {showSectionAnchors ? (
-                    <>
-                      <a
-                        className={navLinkClass(false)}
-                        href={`${sectionBasePath}#distribusjon`}
-                      >
-                        Distribusjon
-                      </a>
-                      <a
-                        className={navLinkClass(false)}
-                        href={`${sectionBasePath}#avgifter`}
-                      >
-                        Avgifter
-                      </a>
-                    </>
-                  ) : null}
+                  <a
+                    className={navLinkClass(false)}
+                    href={`${sectionBasePath}#fremover`}
+                  >
+                    Fremover
+                  </a>
+                  <a
+                    className={navLinkClass(false)}
+                    href={`${sectionBasePath}#avgifter`}
+                  >
+                    Avgifter
+                  </a>
                 </>
               ) : (
                 <Link className={navLinkClass(activeNav === "prices")} href="/">
                   Priser
                 </Link>
               )}
+              <Link
+                className={navLinkClass(activeNav === "news")}
+                href="/nyheter"
+              >
+                Nyheter
+              </Link>
             </nav>
           </div>
         </div>

@@ -13,7 +13,10 @@ export const regionPageMetadata = function regionPageMetadata(
   const path = regionPath(regionId);
   const canonical = `${SITE_URL}${path}`;
   const description = siteSummaryDescriptionForRegion(regionId);
-  const title = `Dieselpris – ${profile.shortLabel} | Dieselpris.no`;
+  const title =
+    regionId === "national"
+      ? "Dieselpris i Norge – veiledende literpris, avgifter og prisene fremover | Dieselpris.no"
+      : `Dieselpris ${profile.inRegionPhrase} – veiledende literpris og avgifter | Dieselpris.no`;
   return {
     alternates: { canonical },
     description,

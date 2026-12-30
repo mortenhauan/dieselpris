@@ -1,63 +1,51 @@
 const PulseBlock = ({ className }: { className?: string }) => (
   <div
-    className={`animate-pulse rounded-2xl bg-muted/60 ${className ?? ""}`}
+    className={`animate-pulse rounded-2xl bg-muted/70 motion-reduce:animate-none ${className ?? ""}`}
     aria-hidden
   />
 );
 
 export const DieselPageSkeleton = () => (
-  <main>
-    <section className="py-16 md:py-24">
-      <div className="max-w-6xl mx-auto px-6 space-y-8">
-        <div className="max-w-3xl space-y-4">
+  <main aria-busy="true">
+    <output className="sr-only">Laster dieselpriser og markedsdata…</output>
+
+    <section className="pt-8 pb-12 md:pt-12 md:pb-16">
+      <div className="mx-auto max-w-6xl space-y-7 px-6">
+        <div className="max-w-3xl space-y-3">
           <PulseBlock className="h-4 w-48" />
-          <PulseBlock className="h-14 w-full max-w-md" />
-          <PulseBlock className="h-20 w-full max-w-xl" />
+          <PulseBlock className="h-12 w-full max-w-md" />
+          <PulseBlock className="h-14 w-full max-w-xl" />
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <PulseBlock className="h-56 md:h-64" />
-          <PulseBlock className="h-56 md:h-64" />
-          <PulseBlock className="h-56 md:h-64 md:col-span-2 lg:col-span-1" />
+        <div className="grid gap-4 lg:grid-cols-12">
+          <PulseBlock className="h-56 md:h-60 lg:col-span-5" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+            <PulseBlock className="h-56 md:h-60" />
+            <PulseBlock className="h-56 md:h-60" />
+          </div>
         </div>
       </div>
     </section>
 
-    <section className="py-16 md:py-24 border-t border-border">
-      <div className="max-w-6xl mx-auto px-6 space-y-8">
-        <div className="space-y-3 max-w-xl">
-          <PulseBlock className="h-9 w-64" />
-          <PulseBlock className="h-16 w-full" />
-          <PulseBlock className="h-4 w-72" />
+    <section className="border-t border-border bg-secondary/45 py-14 md:py-20">
+      <div className="mx-auto max-w-6xl space-y-8 px-6">
+        <div className="max-w-xl space-y-3">
+          <PulseBlock className="h-8 w-64" />
+          <PulseBlock className="h-12 w-full" />
         </div>
-        <div className="grid lg:grid-cols-5 gap-6">
-          <PulseBlock className="lg:col-span-3 h-[420px]" />
-          <PulseBlock className="lg:col-span-2 h-[420px]" />
+        <div className="grid gap-6 lg:grid-cols-5">
+          <PulseBlock className="h-[400px] lg:col-span-3" />
+          <PulseBlock className="h-[400px] lg:col-span-2" />
         </div>
-        <PulseBlock className="h-[380px] w-full" />
       </div>
     </section>
 
-    <section className="py-16 md:py-24 bg-secondary/50">
-      <div className="max-w-6xl mx-auto px-6 space-y-8">
-        <div className="space-y-3 max-w-xl">
-          <PulseBlock className="h-9 w-48" />
-          <PulseBlock className="h-14 w-full" />
+    <section className="border-t border-border bg-background py-14 md:py-20">
+      <div className="mx-auto max-w-6xl space-y-8 px-6">
+        <div className="max-w-xl space-y-3">
+          <PulseBlock className="h-8 w-56" />
+          <PulseBlock className="h-12 w-full" />
         </div>
-        <PulseBlock className="h-72 w-full max-w-4xl" />
-      </div>
-    </section>
-
-    <section className="py-16 md:py-24 border-t border-border">
-      <div className="max-w-6xl mx-auto px-6">
-        <PulseBlock className="h-96 w-full" />
-      </div>
-    </section>
-
-    <section className="py-16 md:py-24 bg-secondary/50">
-      <div className="max-w-3xl mx-auto px-6 space-y-4">
-        <PulseBlock className="h-9 w-80" />
-        <PulseBlock className="h-40 w-full" />
-        <PulseBlock className="h-32 w-full" />
+        <PulseBlock className="h-80 w-full" />
       </div>
     </section>
   </main>

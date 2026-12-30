@@ -15,33 +15,40 @@ export const HomeNewsHighlight = () => {
   return (
     <section
       aria-labelledby="home-news-heading"
-      className="border-t border-border bg-secondary/30 py-10 md:py-12"
+      className="border-t border-border bg-secondary/45 py-12 md:py-16"
     >
       <div className="mx-auto max-w-6xl px-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <h2
-            className="text-xl font-semibold tracking-tight text-foreground md:text-2xl"
-            id="home-news-heading"
-          >
-            Siste fra nyhetene
-          </h2>
+          <div>
+            <h2
+              className="text-xl font-bold tracking-tight text-foreground md:text-2xl"
+              id="home-news-heading"
+            >
+              Siste nytt om dieselprisen
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Kildebelagte saker og forklaringer om avgifter, råvaremarked og
+              vedtak.
+            </p>
+          </div>
           <Link
-            className="text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline-offset-4 transition-colors hover:underline"
             href="/nyheter"
           >
             Alle nyheter
+            <ArrowRight className="size-4" aria-hidden />
           </Link>
         </div>
 
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           {items.map((entry) => (
             <li key={entry.slug}>
               <Link
-                className="group flex flex-col gap-2 px-4 py-4 transition-colors hover:bg-secondary/40 sm:flex-row sm:items-center sm:justify-between sm:gap-6 md:px-5"
+                className="group flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-secondary/40 sm:flex-row sm:items-center sm:justify-between sm:gap-6 md:px-6"
                 href={`/nyheter/${entry.slug}`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
                     <Badge variant="secondary">{entry.category}</Badge>
                     <time
                       className="text-xs text-muted-foreground"
@@ -50,11 +57,11 @@ export const HomeNewsHighlight = () => {
                       {formatNewsDate(entry.publishedAtIso)}
                     </time>
                   </div>
-                  <p className="font-medium leading-snug text-foreground group-hover:text-accent">
+                  <p className="font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
                     {entry.title}
                   </p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-muted-foreground group-hover:text-foreground">
+                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-muted-foreground transition-colors group-hover:text-primary">
                   Les mer
                   <ArrowRight
                     aria-hidden

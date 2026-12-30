@@ -4,6 +4,8 @@ export interface RegionPriceProfile {
   id: RegionId;
   label: string;
   shortLabel: string;
+  /** Norwegian preposition + region name, e.g. "i Norge", "på Sørlandet". */
+  inRegionPhrase: string;
   distributionNokPerLiter: number;
   summary: string;
   factors: string[];
@@ -15,13 +17,15 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
   {
     distributionNokPerLiter: 3.5,
     factors: [
-      "Gir et nøytralt utgangspunkt når du ikke har valgt region.",
-      "Skal tolkes som et prisestimat, ikke en live stasjonspris.",
+      "Nasjonalt beregningseksempel når ingen bestemt landsdel er valgt.",
+      "Bruker et fast modellert påslag før MVA — ikke en målt snittpris fra stasjoner.",
     ],
     id: "national",
-    label: "Norge (snitt)",
+    inRegionPhrase: "i Norge",
+    label: "Hele Norge",
     shortLabel: "Norge",
-    summary: "Bruker nasjonalt snitt for distribusjon og margin i estimatet.",
+    summary:
+      "Nasjonalt beregningseksempel for distribusjon og påslag i prismodellen.",
   },
   {
     distributionNokPerLiter: 3.2,
@@ -31,7 +35,8 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
       "Prisen kan fortsatt variere mye mellom kjeder og bydeler.",
     ],
     id: "ost",
-    label: "Østlandsområdet",
+    inRegionPhrase: "på Østlandet",
+    label: "Østlandet",
     shortLabel: "Østlandet",
     summary:
       "Ofte lavere påslag i områder med mange stasjoner og høy omsetning.",
@@ -41,13 +46,14 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
     factors: [
       "Kysttrafikk og ferietrafikk kan gi større utslag i perioder.",
       "Noen områder har tett konkurranse, andre har langt mellom stasjonene.",
-      "Lokale kampanjer og kjedemiks betyr ofte mer enn landsdel alene.",
+      "Lokale kampanjer og hvilke kjeder som finnes i området betyr ofte mer enn landsdel alene.",
     ],
     id: "sor",
+    inRegionPhrase: "på Sørlandet",
     label: "Sørlandet",
     shortLabel: "Sørlandet",
     summary:
-      "Ligger ofte nær snittet, men påvirkes av sesongtrafikk og lokal konkurranse.",
+      "Ligger ofte nær det nasjonale anslaget, men påvirkes av sesongtrafikk og lokal konkurranse.",
   },
   {
     distributionNokPerLiter: 3.45,
@@ -57,6 +63,7 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
       "Prisforskjellen mellom nabostasjoner kan fortsatt være stor samme dag.",
     ],
     id: "vest",
+    inRegionPhrase: "på Vestlandet",
     label: "Vestlandet",
     shortLabel: "Vestlandet",
     summary:
@@ -70,10 +77,11 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
       "Vær, vinterdrift og lokal logistikk kan gi ekstra utslag.",
     ],
     id: "midt",
+    inRegionPhrase: "i Midt-Norge",
     label: "Midt-Norge",
     shortLabel: "Midt-Norge",
     summary:
-      "Litt høyere modellert påslag enn snittet, særlig utenfor de største markedene.",
+      "Litt høyere modellert påslag enn det nasjonale anslaget, særlig utenfor byene.",
   },
   {
     distributionNokPerLiter: 4.1,
@@ -83,6 +91,7 @@ export const REGION_PRICE_PROFILES: readonly RegionPriceProfile[] = [
       "Vær og regularitet i transporten kan gi større variasjon enn sørpå.",
     ],
     id: "nord",
+    inRegionPhrase: "i Nord-Norge",
     label: "Nord-Norge",
     shortLabel: "Nord-Norge",
     summary:

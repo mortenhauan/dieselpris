@@ -47,8 +47,7 @@ export const metadata: Metadata = {
     follow: true,
     index: true,
   },
-  title:
-    "Dieselpris.no – forstå bedre råvarepriser og avgifter på diesel i Norge",
+  title: "Dieselpris.no – forstå råvarepris, avgifter og dieselpris i Norge",
   twitter: {
     card: "summary_large_image",
     description: NATIONAL_SITE_SUMMARY_DESCRIPTION,
@@ -60,7 +59,7 @@ const RootLayout = ({
 }: Readonly<{
   children: React.ReactNode;
 }>) => (
-  <html lang="no">
+  <html lang="nb">
     <body className={`${inter.variable} font-sans antialiased`}>
       <JsonLd data={websiteJsonLd()} />
       {children}

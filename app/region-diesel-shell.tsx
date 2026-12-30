@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Header } from "@/components/header";
+import { HomeNewsHighlight } from "@/components/home-news-highlight";
 import type { RegionId } from "@/lib/regional-price-model";
 
 import { DieselPageSkeleton } from "./diesel-page-skeleton";
@@ -12,5 +13,6 @@ export const RegionDieselShell = ({ regionId }: { regionId: RegionId }) => (
     <Suspense fallback={<DieselPageSkeleton />}>
       <DieselPricesStream regionId={regionId} />
     </Suspense>
+    <HomeNewsHighlight />
   </div>
 );
