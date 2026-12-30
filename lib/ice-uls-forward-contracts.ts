@@ -1,3 +1,5 @@
+import { TradingViewClient } from "@mathieuc/tradingview";
+
 import {
   barTimeToExchangeDate,
   fetchIceDailyBarsFromTradingView,
@@ -151,7 +153,8 @@ const round2 = function round2(n: number): number {
 };
 
 const lastCloseForSymbol = async function lastCloseForSymbol(
-  symbol: string
+  symbol: string,
+  client: TradingViewClient
 ): Promise<{
   quoteDate: string;
   volume: number;
@@ -164,6 +167,7 @@ const lastCloseForSymbol = async function lastCloseForSymbol(
   try {
     const { bars } = await fetchIceDailyBarsFromTradingView({
       barCount: 8,
+      client,
       hardTimeoutMs: 14_000,
       minBars: 2,
       settleMs: 900,
@@ -213,40 +217,58 @@ export const fetchNextSixIceUlsMonthlyContracts =
       addCalendarMonthsUTC(y0, m0, startOffset + i)
     );
 
-    // Recursion preserves sequential sockets and their throttling gap.
-    const collectSlot = async (
-      index: number,
-      rows: IceUlsContractRow[]
-    ): Promise<IceUlsContractRow[]> => {
-      const slot = slots[index];
-      if (!slot) {
-        return rows;
+    let sharedClient = new TradingViewClient();
+    const getActiveClient = () => {
+      if (sharedClient.isClosed) {
+        sharedClient = new TradingViewClient();
       }
-      if (index > 0) {
-        await delay(MS_BETWEEN_TV_REQUESTS);
-      }
-      const { y, m } = slot;
-      const symbol = ulsTvSymbol(y, m);
-      const closes = await lastCloseForSymbol(symbol);
-      if (closes) {
-        const { dayHigh, dayLow, last, open, prev, quoteDate, volume } = closes;
-        const change = last - prev;
-        rows.push({
-          change: round2(change),
-          change_percent: prev === 0 ? 0 : round2((change / prev) * 100),
-          contract_code: symbol.replace(/^ICEEUR:/u, ""),
-          contract_month: formatContractMonthNb(y, m),
-          duty_at_utc_ymd: `${y}-${String(m + 1).padStart(2, "0")}-01`,
-          high: dayHigh,
-          last_price: round2(last),
-          low: dayLow,
-          open,
-          previous: round2(prev),
-          quote_date: quoteDate,
-          volume,
-        });
-      }
-      return collectSlot(index + 1, rows);
+      return sharedClient;
     };
-    return await collectSlot(0, []);
+
+    try {
+      // Recursion preserves sequential chart sessions and their throttling gap
+      // while reusing one authenticated WebSocket connection across all six months.
+      const collectSlot = async (
+        index: number,
+        rows: IceUlsContractRow[]
+      ): Promise<IceUlsContractRow[]> => {
+        const slot = slots[index];
+        if (!slot) {
+          return rows;
+        }
+        if (index > 0) {
+          await delay(MS_BETWEEN_TV_REQUESTS);
+        }
+        const { y, m } = slot;
+        const symbol = ulsTvSymbol(y, m);
+        const closes = await lastCloseForSymbol(symbol, getActiveClient());
+        if (closes) {
+          const { dayHigh, dayLow, last, open, prev, quoteDate, volume } =
+            closes;
+          const change = last - prev;
+          rows.push({
+            change: round2(change),
+            change_percent: prev === 0 ? 0 : round2((change / prev) * 100),
+            contract_code: symbol.replace(/^ICEEUR:/u, ""),
+            contract_month: formatContractMonthNb(y, m),
+            duty_at_utc_ymd: `${y}-${String(m + 1).padStart(2, "0")}-01`,
+            high: dayHigh,
+            last_price: round2(last),
+            low: dayLow,
+            open,
+            previous: round2(prev),
+            quote_date: quoteDate,
+            volume,
+          });
+        }
+        return collectSlot(index + 1, rows);
+      };
+      return await collectSlot(0, []);
+    } finally {
+      try {
+        await sharedClient.close();
+      } catch {
+        /* ignore */
+      }
+    }
   };

@@ -1,5 +1,3 @@
-"use client";
-
 import {
   ArrowDownRight,
   ArrowRight,
@@ -320,13 +318,13 @@ const ForwardOrDutiesCard = ({
               </strong>
             </p>
           )}
-          <Link
+          <a
             href="#fremover"
             className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-4 hover:opacity-80"
           >
             Se prisene måned for måned
             <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
+          </a>
         </div>
       </div>
     );
@@ -372,12 +370,12 @@ const ForwardOrDutiesCard = ({
 
       <div className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
         Avgifter per {formattedDutyDate} ·{" "}
-        <Link
+        <a
           href="#distribusjon"
           className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
         >
           Se regionalt påslag
-        </Link>
+        </a>
       </div>
     </div>
   );
@@ -554,12 +552,12 @@ export const PriceHero = ({
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80">
               <span>Avgifter per {formattedDutyDate} · Inkl. MVA</span>
-              <Link
+              <a
                 href="#priser"
                 className="font-medium text-primary-foreground underline underline-offset-4 hover:opacity-90"
               >
                 Se fordeling
-              </Link>
+              </a>
             </div>
           </div>
 

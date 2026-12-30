@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { DieselBrentLogChart } from "@/components/diesel-brent-log-chart";
@@ -6,115 +5,26 @@ import { DieselUseCaseComparison } from "@/components/diesel-use-case-comparison
 import { FuturesForecast } from "@/components/futures-forecast";
 import { PriceChart } from "@/components/price-chart";
 import { PriceHero, PriceHeroUnavailable } from "@/components/price-hero";
-import type { ForwardDirectionSummary } from "@/components/price-hero";
 import { RegionalMargins } from "@/components/regional-margins";
 import { TaxBreakdown } from "@/components/tax-breakdown";
 import { TaxExplainer } from "@/components/tax-explainer";
 import {
-  DIESEL_LITERS_PER_METRIC_TON,
+  buildBrentComparisonSeries,
+  buildFuturesChartSeries,
+  buildPriceChartSeries,
+} from "@/lib/chart-series";
+import {
   DIESEL_LITERS_PER_METRIC_TON_NB,
   DIESEL_STANDARD_DENSITY_NB,
 } from "@/lib/diesel-prices-payload";
-import type { DieselPricesHistoricalRow } from "@/lib/diesel-prices-payload";
-import { expandHistoricalTradingToCalendarDays } from "@/lib/expand-historical-to-calendar-days";
 import { formatNbKr, formatNbShortDate } from "@/lib/format-nb";
 import { getDieselPricesData } from "@/lib/get-diesel-prices";
-import type { IceUlsContractRow } from "@/lib/ice-uls-forward-contracts";
 import {
-  getOsloDutyDate,
   pumpPriceComponents,
   rawPlusPublicDutiesNokPerLiter,
 } from "@/lib/pump-price-model";
 import { getRegionPriceProfile } from "@/lib/regional-price-model";
 import type { RegionId } from "@/lib/regional-price-model";
-
-const computeHistoricalStats = function computeHistoricalStats(
-  historical: readonly DieselPricesHistoricalRow[],
-  regionId: RegionId,
-  currentPumpTotal: number | null
-): {
-  weeklyPumpDeltaNok: number | null;
-  ninetyDayAvgPumpNok: number | null;
-  latestObservedDate: string | null;
-} {
-  if (historical.length === 0) {
-    return {
-      latestObservedDate: null,
-      ninetyDayAvgPumpNok: null,
-      weeklyPumpDeltaNok: null,
-    };
-  }
-  const daily = expandHistoricalTradingToCalendarDays(historical);
-  if (daily.length === 0) {
-    return {
-      latestObservedDate: null,
-      ninetyDayAvgPumpNok: null,
-      weeklyPumpDeltaNok: null,
-    };
-  }
-
-  let sum = 0;
-  for (const row of daily) {
-    sum += pumpPriceComponents(row.price_nok_liter, regionId, row.date).total;
-  }
-  const ninetyDayAvgPumpNok = sum / daily.length;
-  const latestRow = daily.at(-1);
-  const weekAgoRow = daily.length >= 8 ? daily.at(-8) : undefined;
-  let weeklyPumpDeltaNok: number | null = null;
-  if (weekAgoRow !== undefined && currentPumpTotal !== null) {
-    const weekAgoTotal = pumpPriceComponents(
-      weekAgoRow.price_nok_liter,
-      regionId,
-      weekAgoRow.date
-    ).total;
-    weeklyPumpDeltaNok = currentPumpTotal - weekAgoTotal;
-  }
-
-  return {
-    latestObservedDate: latestRow?.quote_date ?? null,
-    ninetyDayAvgPumpNok,
-    weeklyPumpDeltaNok,
-  };
-};
-
-const computeForwardDirection = function computeForwardDirection(
-  contracts: readonly IceUlsContractRow[],
-  exchangeRate: number | null,
-  regionId: RegionId
-): ForwardDirectionSummary | null {
-  if (exchangeRate === null || contracts.length < 2) {
-    return null;
-  }
-  const [first] = contracts;
-  const last = contracts.at(-1);
-  if (first === undefined || last === undefined) {
-    return null;
-  }
-  const firstRaw =
-    Math.round(
-      ((first.last_price * exchangeRate) / DIESEL_LITERS_PER_METRIC_TON) * 100
-    ) / 100;
-  const lastRaw =
-    Math.round(
-      ((last.last_price * exchangeRate) / DIESEL_LITERS_PER_METRIC_TON) * 100
-    ) / 100;
-  const firstTotal = pumpPriceComponents(
-    firstRaw,
-    regionId,
-    first.duty_at_utc_ymd
-  ).total;
-  const lastTotal = pumpPriceComponents(
-    lastRaw,
-    regionId,
-    last.duty_at_utc_ymd
-  ).total;
-
-  return {
-    diffNok: lastTotal - firstTotal,
-    firstMonth: first.contract_month,
-    lastMonth: last.contract_month,
-  };
-};
 
 export const DieselPricesStream = async ({
   regionId,
@@ -128,8 +38,8 @@ export const DieselPricesStream = async ({
   const exchangeRate = data.exchange_rate.usd_nok;
   const hasLive = currentPrice !== null;
   const rawPrice = currentPrice?.price_nok_liter ?? null;
-  await connection();
-  const dutyReferenceDate = getOsloDutyDate(new Date());
+  const dutyReferenceDate = data.duty_reference_date;
+
   const priceNokLiterPlusDuties =
     rawPrice === null
       ? null
@@ -139,21 +49,25 @@ export const DieselPricesStream = async ({
       ? null
       : pumpPriceComponents(rawPrice, regionId, dutyReferenceDate).total;
 
-  const { latestObservedDate, ninetyDayAvgPumpNok, weeklyPumpDeltaNok } =
-    computeHistoricalStats(historical, regionId, currentPumpTotal);
-  const forwardDirection = computeForwardDirection(
+  const priceSeries = buildPriceChartSeries(
+    historical,
+    regionId,
+    currentPumpTotal
+  );
+  const futuresSeries = buildFuturesChartSeries(
     contracts,
     exchangeRate,
     regionId
   );
+  const brentSeries = buildBrentComparisonSeries(historical, brent_historical);
 
   const forecastBlock: ReactNode =
-    hasLive && exchangeRate !== null && contracts.length > 0 ? (
+    hasLive && exchangeRate !== null && futuresSeries !== null ? (
       <FuturesForecast
-        contracts={contracts}
-        exchangeRate={exchangeRate}
         exchangeDate={data.exchange_rate.date}
+        exchangeRate={exchangeRate}
         regionId={regionId}
+        series={futuresSeries}
       />
     ) : (
       <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
@@ -169,14 +83,14 @@ export const DieselPricesStream = async ({
           changePercent={currentPrice.change_percent}
           dutyReferenceDate={dutyReferenceDate}
           exchangeSource={data.exchange_rate.source}
-          forwardDirection={forwardDirection}
+          forwardDirection={futuresSeries?.forwardDirection ?? null}
           marketDate={data.market_date ?? ""}
-          ninetyDayAvgPumpNok={ninetyDayAvgPumpNok}
+          ninetyDayAvgPumpNok={priceSeries.ninetyDayAvgPumpNok}
           priceNokLiter={currentPrice.price_nok_liter}
           priceNokLiterPlusDuties={priceNokLiterPlusDuties}
           priceUsdMt={currentPrice.price_usd_mt}
           regionId={regionId}
-          weeklyPumpDeltaNok={weeklyPumpDeltaNok}
+          weeklyPumpDeltaNok={priceSeries.weeklyPumpDeltaNok}
         />
       ) : (
         <PriceHeroUnavailable fetchedAt={data.fetched_at} regionId={regionId} />
@@ -212,14 +126,21 @@ export const DieselPricesStream = async ({
                       Avgiftsendringer vises fra datoen de trådte i kraft.
                     </p>
                   </div>
-                  {latestObservedDate ? (
+                  {priceSeries.latestObservedDate ? (
                     <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground">
-                      Siste børsdag: {formatNbShortDate(latestObservedDate)}
+                      Siste børsdag:{" "}
+                      {formatNbShortDate(priceSeries.latestObservedDate)}
                     </span>
                   ) : null}
                 </div>
-                {historical.length > 0 ? (
-                  <PriceChart data={historical} regionId={regionId} />
+                {priceSeries.stackedData.length > 0 ? (
+                  <PriceChart
+                    monthTicks={priceSeries.monthTicks}
+                    spanYears={priceSeries.spanYears}
+                    stackedData={priceSeries.stackedData}
+                    yDomain={priceSeries.yDomain}
+                    yTicks={priceSeries.yTicks}
+                  />
                 ) : (
                   <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">
                     Prishistorikken er midlertidig utilgjengelig.
@@ -321,16 +242,13 @@ export const DieselPricesStream = async ({
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-6 md:p-8">
-            {historical.length > 1 && brent_historical.length > 1 ? (
-              <DieselBrentLogChart
-                brent={brent_historical}
-                historical={historical}
-              />
-            ) : (
+            {brentSeries === null ? (
               <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
                 Sammenligningen er midlertidig utilgjengelig fordi oppdaterte
                 kurser for gasoil eller Brent mangler.
               </div>
+            ) : (
+              <DieselBrentLogChart series={brentSeries} />
             )}
             <p className="mt-4 text-xs text-muted-foreground">
               Kilde: ICE via TradingView (veiledende, forsinkede råvarekurser).
@@ -342,7 +260,7 @@ export const DieselPricesStream = async ({
             <h3 className="mb-4 text-xl font-bold tracking-tight text-foreground md:text-2xl">
               Hvordan fungerer dieselmarkedet?
             </h3>
-            <div className="space-y-4 text-muted-foreground leading-relaxed">
+            <div className="space-y-4 leading-relaxed text-muted-foreground">
               <p>
                 Råvareprisen på diesel i Europa følger hovedsakelig{" "}
                 <strong className="text-foreground">

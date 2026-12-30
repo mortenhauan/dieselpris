@@ -11,6 +11,7 @@ import {
   fetchNorgesBankUsdNokSeries,
   usdNokOnOrBefore,
 } from "@/lib/norges-bank-usd-nok";
+import { getOsloDutyDate } from "@/lib/pump-price-model";
 import {
   barTimeToExchangeDate,
   fetchIceBrentDaily,
@@ -27,11 +28,16 @@ export type {
 
 const HISTORY_CALENDAR_DAYS = 90;
 
+const UNAVAILABLE_CACHE_LIFE = {
+  expire: 600,
+  revalidate: 60,
+  stale: 30,
+} as const;
+
 export const getDieselPricesData =
   async function getDieselPricesData(): Promise<DieselPricesPayload> {
-    "use cache";
+    "use cache: remote";
     cacheTag("diesel-prices");
-    cacheLife("dieselPrices");
 
     const [fxSeries, gasoilTv, forwardContracts, brentTv] = await Promise.all([
       fetchNorgesBankUsdNokSeries(130),
@@ -60,6 +66,7 @@ export const getDieselPricesData =
 
     try {
       if (!gasoilTv) {
+        cacheLife(UNAVAILABLE_CACHE_LIFE);
         return buildUnavailableDieselPricesPayload(spotUsdNok, exchangeSource);
       }
       const bars = filterBarsWithinCalendarDays(
@@ -68,6 +75,7 @@ export const getDieselPricesData =
         HISTORY_CALENDAR_DAYS
       );
       if (bars.length < 2) {
+        cacheLife(UNAVAILABLE_CACHE_LIFE);
         return buildUnavailableDieselPricesPayload(spotUsdNok, exchangeSource);
       }
 
@@ -75,6 +83,7 @@ export const getDieselPricesData =
       const latest = sorted.at(-1);
       const prev = sorted.at(-2);
       if (latest === undefined || prev === undefined) {
+        cacheLife(UNAVAILABLE_CACHE_LIFE);
         return buildUnavailableDieselPricesPayload(spotUsdNok, exchangeSource);
       }
       const latestYmd = barTimeToExchangeDate(latest.time);
@@ -109,6 +118,9 @@ export const getDieselPricesData =
           : (currentPrice * spotForLatest) / DIESEL_LITERS_PER_METRIC_TON;
       const contracts = forwardContracts.length >= 2 ? forwardContracts : [];
 
+      const now = new Date();
+      cacheLife("dieselPrices");
+
       return {
         brent_historical,
         contracts,
@@ -123,6 +135,7 @@ export const getDieselPricesData =
         },
         data_source:
           "Lavsvovel gasoil (ICE Europa): sammenhengende dagskurve + seks månedlige terminkontrakter",
+        duty_reference_date: getOsloDutyDate(now),
         exchange_rate: {
           date: rateDate,
           source: rateDate
@@ -130,6 +143,7 @@ export const getDieselPricesData =
             : "Valutakurs utilgjengelig",
           usd_nok: spotForLatest,
         },
+        fetched_at: now.toISOString(),
         historical: bars.flatMap((bar) => {
           const date = barTimeToExchangeDate(bar.time);
           const fx = resolveUsdNok(date);
@@ -147,7 +161,6 @@ export const getDieselPricesData =
                 },
               ];
         }),
-        fetched_at: new Date().toISOString(),
         market_date: latestYmd,
       };
     } catch (error) {
@@ -155,6 +168,7 @@ export const getDieselPricesData =
         "[diesel-prices] Failed to load live ICE gasoil data",
         error
       );
+      cacheLife(UNAVAILABLE_CACHE_LIFE);
       return buildUnavailableDieselPricesPayload(spotUsdNok, exchangeSource);
     }
   };

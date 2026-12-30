@@ -53,12 +53,15 @@ export const fetchIceDailyBarsFromTradingView =
     timeoutMinBars?: number;
     /** TradingView timeframe string. Defaults to "D" (daily). Examples: "60" (1h), "240" (4h). */
     timeframe?: string;
+    /** Optional shared client to multiplex sequential chart sessions over one WebSocket. */
+    client?: TradingViewClient;
   }): Promise<IceGasoilDailyFromTv> {
     const { symbol, barCount, minBars, settleMs, hardTimeoutMs } = options;
     const timeoutMinBars = options.timeoutMinBars ?? minBars;
     const timeframe = options.timeframe ?? "D";
 
-    const client = new TradingViewClient();
+    const ownsClient = options.client === undefined;
+    const client = options.client ?? new TradingViewClient();
     const chart = client.createChart();
 
     const { promise, reject, resolve } =
@@ -72,20 +75,23 @@ export const fetchIceDailyBarsFromTradingView =
       if (settleTimer) {
         clearTimeout(settleTimer);
       }
+      client.off("error", finishErr);
       try {
         chart.delete();
       } catch {
         /* ignore */
       }
-      queueMicrotask(() => {
-        (async () => {
-          try {
-            await client.close();
-          } catch {
-            /* ignore */
-          }
-        })();
-      });
+      if (ownsClient) {
+        queueMicrotask(() => {
+          (async () => {
+            try {
+              await client.close();
+            } catch {
+              /* ignore */
+            }
+          })();
+        });
+      }
     };
 
     const finishOk = () => {

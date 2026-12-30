@@ -12,7 +12,7 @@ export const GET = async function GET(request: NextRequest) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  revalidateTag("diesel-prices", { expire: 0 });
+  revalidateTag("diesel-prices", "max");
   const data = await getDieselPricesData();
   const hasPrices = data.current !== null;
   return Response.json(

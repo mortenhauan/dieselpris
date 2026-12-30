@@ -1,4 +1,5 @@
 import type { IceUlsContractRow } from "@/lib/ice-uls-forward-contracts";
+import { getOsloDutyDate } from "@/lib/pump-price-model";
 
 /** ICE Low Sulphur Gasoil standard density (0.845 kg/L at 15 °C: 118.35 m³ per 100 MT). */
 export const DIESEL_STANDARD_DENSITY_KG_PER_LITER = 0.845 as const;
@@ -31,6 +32,8 @@ export interface BrentHistoricalRow {
 export interface DieselPricesPayload {
   /** Date of the quoted daily ICE observation, never the fetch date. */
   market_date: string | null;
+  /** Local Europe/Oslo calendar date (`YYYY-MM-DD`) used for duty rates. */
+  duty_reference_date: string;
   fetched_at: string;
   current: DieselPricesCurrent | null;
   contracts: IceUlsContractRow[];
@@ -49,18 +52,20 @@ export const buildUnavailableDieselPricesPayload =
     usdToNokSpot: number | null,
     exchangeSource: string
   ): DieselPricesPayload {
+    const now = new Date();
     return {
       brent_historical: [],
       contracts: [],
       current: null,
       data_source: "Ingen live data akkurat nå",
+      duty_reference_date: getOsloDutyDate(now),
       exchange_rate: {
         date: null,
         source: exchangeSource,
         usd_nok: usdToNokSpot,
       },
+      fetched_at: now.toISOString(),
       historical: [],
-      fetched_at: new Date().toISOString(),
       market_date: null,
     };
   };

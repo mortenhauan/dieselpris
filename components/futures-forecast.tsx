@@ -1,47 +1,17 @@
-"use client";
-
-import {
-  Area,
-  AreaChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-
+import { FuturesForecastChart } from "@/components/futures-forecast-chart";
 import { InfoPopover } from "@/components/info-popover";
-import { isoDateToUtcNoonMs } from "@/lib/chart-time-axis";
-import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
+import type { FuturesChartSeries } from "@/lib/chart-series";
 import { formatNbKr, formatNbShortDate } from "@/lib/format-nb";
-import {
-  PUMP_PRICE_STACK_LAYERS,
-  PUMP_PRICE_STACK_LAYERS_TOOLTIP,
-  pumpPriceComponents,
-} from "@/lib/pump-price-model";
-import type { PumpPriceLayerKey } from "@/lib/pump-price-model";
+import { PUMP_PRICE_STACK_LAYERS_TOOLTIP } from "@/lib/pump-price-model";
 import { getRegionPriceProfile } from "@/lib/regional-price-model";
 import type { RegionId } from "@/lib/regional-price-model";
 
-interface Contract {
-  contract_code: string;
-  quote_date: string;
-  duty_at_utc_ymd: string;
-  contract_month: string;
-  last_price: number;
-  high: number | null;
-  low: number | null;
-  change: number;
-  change_percent: number;
-}
-
 interface FuturesForecastProps {
-  contracts: Contract[];
-  exchangeRate: number;
   exchangeDate: string | null;
+  exchangeRate: number;
   regionId: RegionId;
+  series: FuturesChartSeries;
 }
-
-const Y_STEP_KR = 5;
 
 const sessionDayRangeHintBody = () => (
   <p>
@@ -50,96 +20,6 @@ const sessionDayRangeHintBody = () => (
     forventet billigste og dyreste pumpepris den måneden.
   </p>
 );
-
-type StackedFuturesRow = {
-  contract_code: string;
-  quote_date: string;
-  contract_month: string;
-  timeMs: number;
-  price: number;
-  price_nok_liter: number;
-  session_pump_low: number | null;
-  session_pump_high: number | null;
-  deltaFromFirst: number;
-} & Record<PumpPriceLayerKey, number> & { total: number };
-
-const toStackedFutures = function toStackedFutures(
-  contracts: Contract[],
-  exchangeRate: number,
-  regionId: RegionId,
-  litersPerTon: number
-): StackedFuturesRow[] {
-  const rows = contracts.map((c) => {
-    const price_nok_liter =
-      Math.round(((c.last_price * exchangeRate) / litersPerTon) * 100) / 100;
-    const parts = pumpPriceComponents(
-      price_nok_liter,
-      regionId,
-      c.duty_at_utc_ymd
-    );
-
-    let session_pump_low: number | null = null;
-    let session_pump_high: number | null = null;
-    if (c.low !== null && c.high !== null) {
-      const rawLowNokLiter =
-        Math.round(((c.low * exchangeRate) / litersPerTon) * 100) / 100;
-      const rawHighNokLiter =
-        Math.round(((c.high * exchangeRate) / litersPerTon) * 100) / 100;
-      const partsLow = pumpPriceComponents(
-        rawLowNokLiter,
-        regionId,
-        c.duty_at_utc_ymd
-      );
-      const partsHigh = pumpPriceComponents(
-        rawHighNokLiter,
-        regionId,
-        c.duty_at_utc_ymd
-      );
-      session_pump_low = Math.min(partsLow.total, partsHigh.total);
-      session_pump_high = Math.max(partsLow.total, partsHigh.total);
-    }
-
-    return {
-      co2: parts.co2,
-      contract_code: c.contract_code,
-      contract_month: c.contract_month,
-      deltaFromFirst: 0,
-      distribution: parts.distribution,
-      mva: parts.mva,
-      price: c.last_price,
-      price_nok_liter,
-      quote_date: c.quote_date,
-      raw: parts.raw,
-      session_pump_high,
-      session_pump_low,
-      timeMs: isoDateToUtcNoonMs(c.duty_at_utc_ymd),
-      total: parts.total,
-      veibruks: parts.veibruks,
-    };
-  });
-
-  const firstTotal = rows[0]?.total ?? 0;
-  for (const row of rows) {
-    row.deltaFromFirst = row.total - firstTotal;
-  }
-  return rows;
-};
-
-const yScaleFromTotals = function yScaleFromTotals(totals: number[]): {
-  yTicks: number[];
-  yDomain: [number, number];
-} {
-  if (totals.length === 0) {
-    return { yDomain: [0, 30], yTicks: [0, 5, 10, 15, 20, 25, 30] };
-  }
-  const maxP = Math.max(...totals);
-  const last = Math.max(Y_STEP_KR, Math.ceil(maxP / Y_STEP_KR) * Y_STEP_KR);
-  const yTicks: number[] = [];
-  for (let v = 0; v <= last; v += Y_STEP_KR) {
-    yTicks.push(v);
-  }
-  return { yDomain: [0, last], yTicks };
-};
 
 const formatKrPerLiter = function formatKrPerLiter(value: number): string {
   return `${formatNbKr(value, 2)} kr/l`;
@@ -154,103 +34,18 @@ const formatSignedDelta = function formatSignedDelta(delta: number): string {
   return `${sign}${formatNbKr(Math.abs(rounded), 2)} kr`;
 };
 
-const formatYAxisKr = function formatYAxisKr(value: number): string {
-  return `${value} kr`;
-};
-
-interface FuturesChartTooltipProps {
-  active?: boolean;
-  payload?: readonly { payload?: unknown }[];
-}
-
-const FuturesChartTooltip = ({ active, payload }: FuturesChartTooltipProps) => {
-  if (!(active && payload?.length)) {
-    return null;
-  }
-  const row = payload[0]?.payload as StackedFuturesRow;
-  const totalTaxes = row.veibruks + row.co2 + row.mva;
-  const taxSharePercent = row.total > 0 ? (totalTaxes / row.total) * 100 : null;
-  const showFooter = taxSharePercent !== null || row.price > 0;
-  return (
-    <div className="min-w-[215px] rounded-xl border border-border bg-card p-3.5 shadow-lg">
-      <p className="text-sm font-semibold text-foreground">
-        {row.contract_month}
-      </p>
-      <p className="mb-2 text-xs text-muted-foreground">
-        Børsdag {formatNbShortDate(row.quote_date)}
-      </p>
-      <p className="mb-2.5 text-sm font-semibold tabular-nums text-foreground">
-        {formatKrPerLiter(row.total)}
-      </p>
-      <div className="space-y-1.5">
-        {PUMP_PRICE_STACK_LAYERS_TOOLTIP.map((layer) => (
-          <div
-            key={layer.key}
-            className="flex items-center justify-between gap-4 text-xs"
-          >
-            <span className="flex items-center gap-2 text-muted-foreground">
-              <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: layer.color }}
-              />
-              {layer.name}
-            </span>
-            <span className="tabular-nums text-foreground">
-              {formatNbKr(row[layer.key], 2)} kr
-            </span>
-          </div>
-        ))}
-      </div>
-      {showFooter ? (
-        <div className="mt-2.5 space-y-1.5 border-t border-border pt-2">
-          {taxSharePercent === null ? null : (
-            <div className="flex justify-between gap-4 text-xs text-muted-foreground">
-              <span>Andel avgifter inkl. MVA</span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {taxSharePercent.toFixed(0)}&nbsp;%
-              </span>
-            </div>
-          )}
-          {row.price > 0 ? (
-            <p className="text-xs tabular-nums text-muted-foreground">
-              Råvare på børs: {Math.round(row.price).toLocaleString("nb-NO")}{" "}
-              USD/tonn
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-};
-
-const tickLabel = (timeMs: number) =>
-  new Date(timeMs).toLocaleDateString("nb-NO", {
-    month: "short",
-    timeZone: "UTC",
-    year: "2-digit",
-  });
-
 export const FuturesForecast = ({
-  contracts,
   exchangeDate,
   exchangeRate,
   regionId,
+  series,
 }: FuturesForecastProps) => {
   const region = getRegionPriceProfile(regionId);
-  const stackedData = toStackedFutures(
-    contracts,
-    exchangeRate,
-    regionId,
-    DIESEL_LITERS_PER_METRIC_TON
-  );
-  const { yTicks, yDomain } = yScaleFromTotals(stackedData.map((d) => d.total));
-  const monthTicks = stackedData.map((r) => r.timeMs);
+  const { hasMonthsAfter2027, monthTicks, stackedData, yDomain, yTicks } =
+    series;
 
   const [firstRow] = stackedData;
   const lastRow = stackedData.at(-1);
-  const hasMonthsAfter2027 = contracts.some(
-    (contract) => contract.duty_at_utc_ymd >= "2028-01-01"
-  );
   const firstTotal = firstRow?.total ?? 0;
   const lastTotal = lastRow?.total ?? 0;
   const priceDiff = lastTotal - firstTotal;
@@ -311,53 +106,12 @@ export const FuturesForecast = ({
       </div>
 
       <div className="h-[220px] w-full sm:h-[280px] md:h-[320px]">
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-          initialDimension={{ height: 280, width: 900 }}
-        >
-          <AreaChart
-            data={stackedData}
-            margin={{ bottom: 0, left: 0, right: 8, top: 8 }}
-          >
-            <XAxis
-              dataKey="timeMs"
-              type="number"
-              scale="time"
-              domain={["dataMin", "dataMax"]}
-              ticks={monthTicks}
-              tickFormatter={tickLabel}
-              tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
-              axisLine={{ stroke: "var(--chart-grid)" }}
-              tickLine={false}
-              minTickGap={24}
-            />
-            <YAxis
-              tickFormatter={formatYAxisKr}
-              tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-              domain={yDomain}
-              ticks={yTicks}
-              width={52}
-            />
-            <Tooltip content={FuturesChartTooltip} />
-            {PUMP_PRICE_STACK_LAYERS.map((layer) => (
-              <Area
-                key={layer.key}
-                type="linear"
-                dataKey={layer.key}
-                name={layer.name}
-                stackId="pump"
-                stroke={layer.color}
-                fill={layer.color}
-                fillOpacity={0.94}
-                strokeWidth={0.5}
-                isAnimationActive={false}
-              />
-            ))}
-          </AreaChart>
-        </ResponsiveContainer>
+        <FuturesForecastChart
+          monthTicks={monthTicks}
+          stackedData={stackedData}
+          yDomain={yDomain}
+          yTicks={yTicks}
+        />
       </div>
 
       <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2">

@@ -1,9 +1,6 @@
-"use client";
-
-import Link from "next/link";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-
 import { InfoPopover } from "@/components/info-popover";
+import { TaxBreakdownDonut } from "@/components/tax-breakdown-donut";
+import type { DonutSlice } from "@/components/tax-breakdown-donut";
 import {
   DIESEL_LITERS_PER_METRIC_TON_NB,
   DIESEL_STANDARD_DENSITY_NB,
@@ -27,46 +24,9 @@ const BREAKDOWN_HINTS: Record<PumpPriceLayerKey, string> = {
     "Statlig avgift på drivstoff til veibruk som bidrar til å dekke kostnader ved veitrafikk.",
 };
 
-interface BreakdownSlice {
-  color: string;
+interface BreakdownSlice extends DonutSlice {
   description: string;
-  key: PumpPriceLayerKey;
-  name: string;
-  sharePercent: number;
-  value: number;
 }
-
-interface PieTooltipProps {
-  active?: boolean;
-  payload?: readonly { payload?: BreakdownSlice }[];
-}
-
-const DonutTooltip = ({ active, payload }: PieTooltipProps) => {
-  if (!(active && payload?.length)) {
-    return null;
-  }
-  const slice = payload[0]?.payload;
-  if (!slice) {
-    return null;
-  }
-  return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-lg">
-      <div className="flex items-center gap-2 font-medium text-foreground">
-        <span
-          className="size-2 shrink-0 rounded-full"
-          style={{ backgroundColor: slice.color }}
-        />
-        <span>{slice.name}</span>
-      </div>
-      <p className="mt-1 tabular-nums text-muted-foreground">
-        <strong className="font-semibold text-foreground">
-          {formatNbKr(slice.value, 2)} kr/l
-        </strong>{" "}
-        ({slice.sharePercent.toFixed(0)}&nbsp;%)
-      </p>
-    </div>
-  );
-};
 
 interface TaxBreakdownProps {
   dutyReferenceDate: string;
@@ -97,6 +57,16 @@ export const TaxBreakdown = ({
     })
   );
 
+  const donutSlices: DonutSlice[] = components.map(
+    ({ color, key, name, sharePercent, value }) => ({
+      color,
+      key,
+      name,
+      sharePercent,
+      value,
+    })
+  );
+
   return (
     <div className="flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-6 md:p-7">
       <div>
@@ -109,40 +79,7 @@ export const TaxBreakdown = ({
           </p>
         </div>
 
-        <div className="relative mb-5 h-44">
-          <ResponsiveContainer
-            width="100%"
-            height="100%"
-            initialDimension={{ height: 176, width: 320 }}
-          >
-            <PieChart>
-              <Pie
-                data={components}
-                cx="50%"
-                cy="50%"
-                innerRadius={54}
-                outerRadius={80}
-                paddingAngle={2}
-                dataKey="value"
-                strokeWidth={0}
-                isAnimationActive={false}
-              >
-                {components.map((entry) => (
-                  <Cell key={entry.key} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip content={DonutTooltip} />
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <p className="text-3xl font-bold tabular-nums text-foreground">
-                {formatNbKr(totalPrice, 2)}
-              </p>
-              <p className="text-xs text-muted-foreground">kr/l</p>
-            </div>
-          </div>
-        </div>
+        <TaxBreakdownDonut slices={donutSlices} totalPrice={totalPrice} />
 
         <div className="space-y-2">
           {components.map((component) => (
@@ -185,12 +122,12 @@ export const TaxBreakdown = ({
         </p>
         <p className="mt-2.5 text-xs text-muted-foreground">
           Kjører du anleggsmaskin eller fiskefartøy?{" "}
-          <Link
+          <a
             href="#bruksomrader"
             className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
           >
             Se satser per bruksområde
-          </Link>
+          </a>
           .
         </p>
       </div>
