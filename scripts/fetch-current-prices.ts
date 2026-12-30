@@ -9,12 +9,13 @@
  *   - Latest Brent daily close + 7-day range
  *
  * Uses the same data source and formula as the live site:
- *   NOK/liter = (USD/mt × USD/NOK) ÷ 1176
+ *   NOK/liter = (USD/mt × USD/NOK) ÷ 1183.5 (ICE standard density 0.845 kg/L)
  *
  * Run:
  *   source scripts/use-nvm.sh && npx tsx scripts/fetch-current-prices.ts
  */
 
+import { DIESEL_LITERS_PER_METRIC_TON } from "../lib/diesel-prices-payload";
 import {
   fetchNorgesBankUsdNokSeries,
   usdNokOnOrBefore,
@@ -26,7 +27,6 @@ import {
   ICEEUR_ULS1_CONTINUOUS,
 } from "../lib/tradingview-ice-gasoil";
 
-const DIESEL_LITERS_PER_METRIC_TON = 1176;
 const DAILY_DAYS = 7;
 const INTRADAY_BARS = 48;
 

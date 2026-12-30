@@ -8,6 +8,7 @@ import {
   getFiskeNaereOgFjerneFarvannRates,
   getPumpPriceRates,
   pumpPriceComponents,
+  ROAD_DIESEL_2027_RATES,
 } from "@/lib/pump-price-model";
 import type { ComparisonDieselRates } from "@/lib/pump-price-model";
 import { getRegionPriceProfile } from "@/lib/regional-price-model";
@@ -54,25 +55,33 @@ export const DieselUseCaseComparison = ({
       dutyReferenceDate
     );
 
+  const is2027OrLater =
+    dutyReferenceDate >= ROAD_DIESEL_2027_RATES.effectiveFrom;
   const anlegg = getAnleggsdieselRates(dutyReferenceDate);
   const fjerne = getFiskeFjerneFarvannRates(dutyReferenceDate);
   const naereOgFjerne = getFiskeNaereOgFjerneFarvannRates(dutyReferenceDate);
   const kunNaere = getFiskeKunNaereFarvannRates(dutyReferenceDate);
 
+  const fishingRows: UseCaseRow[] = is2027OrLater
+    ? [{ label: "Fiske og fangst", rates: fjerne, total: est(fjerne) }]
+    : [
+        { label: "Fiske, fjerne farvann", rates: fjerne, total: est(fjerne) },
+        {
+          label: "Fiske, nære og fjerne farvann",
+          rates: naereOgFjerne,
+          total: est(naereOgFjerne),
+        },
+        {
+          label: "Fiske, kun nære farvann",
+          rates: kunNaere,
+          total: est(kunNaere),
+        },
+      ];
+
   const rows: UseCaseRow[] = [
     { label: "Autodiesel (vei)", rates: auto, total: autoTotal },
     { label: "Anleggsdiesel", rates: anlegg, total: est(anlegg) },
-    { label: "Fiske, fjerne farvann", rates: fjerne, total: est(fjerne) },
-    {
-      label: "Fiske, nære og fjerne farvann",
-      rates: naereOgFjerne,
-      total: est(naereOgFjerne),
-    },
-    {
-      label: "Fiske, kun nære farvann",
-      rates: kunNaere,
-      total: est(kunNaere),
-    },
+    ...fishingRows,
   ];
 
   return (
@@ -90,9 +99,9 @@ export const DieselUseCaseComparison = ({
         fossil mineralolje; innblanding av biodrivstoff kan gi andre avgifter.{" "}
         <Link
           className="text-foreground underline underline-offset-4 hover:text-accent"
-          href="/nyheter/slik-pavirkes-autodiesel-anleggsdiesel-og-sjofart"
+          href="/nyheter/dieselavgifter-2027-vedtatt"
         >
-          Bakgrunn om avgiftskuttene våren 2026
+          Les om avgiftsendringene for 2027
         </Link>
         .
       </p>
@@ -138,10 +147,21 @@ export const DieselUseCaseComparison = ({
           enkelte næringskjøp.
         </li>
         <li>
-          Satsene gjelder {dutyReferenceDate}. De midlertidige CO₂-kuttene for
-          fiske gjaldt til 1. september 2026. For fiske bare i nære farvann
-          gjaldt nullsatsen fra 1. mai til 31. august. Fra 1. januar 2027 er
-          drivstoff til fiske og fangst fritatt for CO₂-avgift.{" "}
+          Satsene gjelder {dutyReferenceDate}.{" "}
+          {is2027OrLater ? (
+            <>
+              Fra 1. januar 2027 er drivstoff til fiske og fangst fritatt for
+              CO₂-avgift, og den tidligere tredelingen mellom nære og fjerne
+              farvann er bortfalt.{" "}
+            </>
+          ) : (
+            <>
+              De midlertidige CO₂-kuttene for fiske gjaldt til 1. september 2026
+              (for fiske bare i nære farvann fra 1. mai til 31. august). Fra 1.
+              januar 2027 faller de tre fiskesatsene bort, og drivstoff til
+              fiske og fangst er fritatt for CO₂-avgift.{" "}
+            </>
+          )}
           <Link
             className="text-foreground underline underline-offset-2"
             href="/nyheter/fiskeflaten-co2-kompensasjon-dokumentasjon-2027"
@@ -151,11 +171,20 @@ export const DieselUseCaseComparison = ({
           .{" "}
           <a
             className="text-foreground underline underline-offset-2"
+            href="https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/avgiftssatser-2027/id3173439/"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Se satser hos Regjeringen
+          </a>
+          {" · "}
+          <a
+            className="text-foreground underline underline-offset-2"
             href="https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/saravgifter/om/mineralske-produkter/"
             rel="noopener noreferrer"
             target="_blank"
           >
-            Se satser hos Skatteetaten
+            Skatteetaten
           </a>
           .
         </li>

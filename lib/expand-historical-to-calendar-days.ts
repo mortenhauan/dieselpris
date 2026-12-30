@@ -56,6 +56,7 @@ export const expandHistoricalTradingToCalendarDays =
         date: iso,
         price: carry.price,
         price_nok_liter: carry.price_nok_liter,
+        usd_nok: carry.usd_nok,
       });
     }
     return out;

@@ -2,8 +2,6 @@ import Link from "next/link";
 
 import { SiteLogoMark } from "@/components/site-logo-mark";
 
-const copyrightYear = 2026;
-
 export const Footer = () => (
   <footer className="border-t border-border py-16">
     <div className="max-w-6xl mx-auto px-6">
@@ -53,7 +51,7 @@ export const Footer = () => (
             </li>
             <li>
               <a
-                href="https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/avgiftssatser-2026/id3121982/"
+                href="https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/avgiftssatser-2027/id3173439/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-foreground transition-colors"
@@ -96,7 +94,7 @@ export const Footer = () => (
       </div>
 
       <div className="border-border mt-12 border-t pt-8 text-muted-foreground text-sm">
-        <p>&copy; {copyrightYear} dieselpris.no · Annonsefri</p>
+        <p>&copy; dieselpris.no · Annonsefri</p>
         <Link
           className="mt-3 inline-block underline underline-offset-4 hover:text-foreground"
           href="/om"

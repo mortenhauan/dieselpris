@@ -8,7 +8,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
+import { isoDateToUtcNoonMs } from "@/lib/chart-time-axis";
+import {
+  DIESEL_LITERS_PER_METRIC_TON_NB,
+  DIESEL_STANDARD_DENSITY_NB,
+} from "@/lib/diesel-prices-payload";
 import {
   estimateAnleggsdieselPriceNokPerLiter,
   getAnleggsdieselRates,
@@ -22,12 +26,24 @@ import type { RegionId } from "@/lib/regional-price-model";
 const breakdownTooltipClass =
   "max-w-[min(18rem,calc(100vw-2rem))] text-xs leading-relaxed px-3 py-2.5 font-normal tracking-normal";
 
+const dutyDateFormatter = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+  year: "numeric",
+});
+
+const formatDutyDate = (ymd: string): string => {
+  const ms = isoDateToUtcNoonMs(ymd);
+  return Number.isFinite(ms) ? dutyDateFormatter.format(new Date(ms)) : ymd;
+};
+
 const BREAKDOWN_HINTS: Record<PumpPriceLayerKey, string> = {
   co2: "En miljøavgift på utslippene når diesel brukes. Den skal gjøre det dyrere å forurense.",
   distribution:
     "Kostnaden for å få dieselen fram til stasjonen og selge den videre. Det dekker blant annet lager, transport og drift.",
   mva: "25 % merverdiavgift på hele beløpet. Den legges oppå både drivstoffet og de andre kostnadene.",
-  raw: `Prisen på selve dieselen før avgifter. Råvarekostnaden er omregnet fra USD per tonn med ca. ${DIESEL_LITERS_PER_METRIC_TON} liter per metrisk tonn (fast antagelse) og valutakurs — litt varierende i virkeligheten.`,
+  raw: `Prisen på selve dieselen før avgifter. Råvarekostnaden er omregnet fra USD per tonn med ICE-kontraktens standardtetthet (${DIESEL_STANDARD_DENSITY_NB} kg/l, ${DIESEL_LITERS_PER_METRIC_TON_NB} liter per metrisk tonn) og valutakurs — litt varierende i virkeligheten.`,
   veibruks:
     "En statlig avgift på drivstoff til veibruk. Den skal bidra til å dekke kostnader veitrafikken påfører samfunnet.",
 };
@@ -72,6 +88,7 @@ export const TaxBreakdown = ({
   regionId,
 }: TaxBreakdownProps) => {
   const region = getRegionPriceProfile(regionId);
+  const formattedDutyDate = formatDutyDate(dutyReferenceDate);
   const c = pumpPriceComponents(rawPrice, regionId, dutyReferenceDate);
   const anleggsdieselRates = getAnleggsdieselRates(dutyReferenceDate);
   const anleggsdieselPrice = estimateAnleggsdieselPriceNokPerLiter(
@@ -99,6 +116,9 @@ export const TaxBreakdown = ({
         </h3>
         <p className="text-sm text-muted-foreground">
           Estimert pumpepris for {region.label.toLowerCase()}
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">
+          Avgiftssatser per {formattedDutyDate}
         </p>
       </div>
 
@@ -200,9 +220,8 @@ export const TaxBreakdown = ({
               maximumFractionDigits: 2,
             })}{" "}
             kr/l
-          </span>
-          . Dette følger satsene for samme dato som kortet over, med
-          veibruksavgift{" "}
+          </span>{" "}
+          med avgiftssatsene per {formattedDutyDate} (veibruksavgift{" "}
           {anleggsdieselRates.veibruks.toLocaleString("nb-NO", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -212,7 +231,7 @@ export const TaxBreakdown = ({
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}{" "}
-          kr/l.
+          kr/l).
         </p>
       </div>
     </div>

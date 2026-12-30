@@ -16,7 +16,7 @@ import {
   isoDateToUtcNoonMs,
   monthStartTimestampsUtc,
 } from "@/lib/chart-time-axis";
-import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
+import type { DieselPricesHistoricalRow } from "@/lib/diesel-prices-payload";
 import { expandHistoricalTradingToCalendarDays } from "@/lib/expand-historical-to-calendar-days";
 import {
   PUMP_PRICE_STACK_LAYERS,
@@ -26,36 +26,19 @@ import {
 import type { PumpPriceLayerKey } from "@/lib/pump-price-model";
 import type { RegionId } from "@/lib/regional-price-model";
 
-/** Matches API `historical` rows: ICE close USD/MT + NOK/liter (råvare). */
-interface HistoricalData {
-  date: string;
-  price: number;
-  price_nok_liter: number;
-}
-
-type StackedRow = HistoricalData &
+type StackedRow = DieselPricesHistoricalRow &
   Record<PumpPriceLayerKey, number> & { timeMs: number; total: number };
 
 interface PriceChartProps {
-  data: HistoricalData[];
+  data: DieselPricesHistoricalRow[];
   regionId: RegionId;
 }
 
 const Y_STEP_KR = 5;
 const MONTH_MARKER_STROKE = "oklch(0.88 0.012 250)";
-const impliedUsdNok = function impliedUsdNok(
-  priceUsdMt: number,
-  nokPerLiter: number
-): number | null {
-  if (!Number.isFinite(priceUsdMt) || priceUsdMt <= 0) {
-    return null;
-  }
-  const v = (nokPerLiter * DIESEL_LITERS_PER_METRIC_TON) / priceUsdMt;
-  return Number.isFinite(v) ? v : null;
-};
 
 const toStackedRows = function toStackedRows(
-  data: HistoricalData[],
+  data: DieselPricesHistoricalRow[],
   regionId: RegionId
 ): StackedRow[] {
   return data.map((row) => {
@@ -129,7 +112,8 @@ const PriceChartTooltip = ({
     return null;
   }
   const row = payload[0]?.payload as StackedRow;
-  const fx = impliedUsdNok(row.price, row.price_nok_liter);
+  const fx =
+    Number.isFinite(row.usd_nok) && row.usd_nok > 0 ? row.usd_nok : null;
   const labelDate = dateFromChartTooltipLabel(label);
   const dateHeading =
     labelDate === null
@@ -181,7 +165,7 @@ const PriceChartTooltip = ({
       )}
       {fx !== null && (
         <p className="text-xs text-muted-foreground/80 mt-2 tabular-nums">
-          USD/NOK ≈{" "}
+          USD/NOK{" "}
           {fx.toLocaleString("nb-NO", {
             maximumFractionDigits: 4,
             minimumFractionDigits: 2,

@@ -6,6 +6,7 @@ import {
 } from "@/lib/diesel-prices-payload";
 import type { DieselPricesPayload } from "@/lib/diesel-prices-payload";
 import { fetchNextSixIceUlsMonthlyContracts } from "@/lib/ice-uls-forward-contracts";
+import { filterBarsWithinCalendarDays } from "@/lib/market-observations";
 import {
   fetchNorgesBankUsdNokSeries,
   usdNokOnOrBefore,
@@ -24,14 +25,7 @@ export type {
   DieselPricesHistoricalRow,
 } from "@/lib/diesel-prices-payload";
 
-const HISTORY_DAYS = 90;
-
-const sliceLastDailyBars = function sliceLastDailyBars<
-  T extends { time: number },
->(bars: T[], max: number): T[] {
-  const sorted = [...bars].toSorted((a, b) => a.time - b.time);
-  return sorted.slice(-max);
-};
+const HISTORY_CALENDAR_DAYS = 90;
 
 export const getDieselPricesData =
   async function getDieselPricesData(): Promise<DieselPricesPayload> {
@@ -68,14 +62,30 @@ export const getDieselPricesData =
       if (!gasoilTv) {
         return buildUnavailableDieselPricesPayload(spotUsdNok, exchangeSource);
       }
-      const rawBars = gasoilTv.bars;
-      const bars = sliceLastDailyBars(rawBars, HISTORY_DAYS);
+      const bars = filterBarsWithinCalendarDays(
+        gasoilTv.bars,
+        (bar) => barTimeToExchangeDate(bar.time),
+        HISTORY_CALENDAR_DAYS
+      );
       if (bars.length < 2) {
         return buildUnavailableDieselPricesPayload(spotUsdNok, exchangeSource);
       }
 
+      const sorted = [...bars].toSorted((a, b) => a.time - b.time);
+      const latest = sorted.at(-1);
+      const prev = sorted.at(-2);
+      if (latest === undefined || prev === undefined) {
+        return buildUnavailableDieselPricesPayload(spotUsdNok, exchangeSource);
+      }
+      const latestYmd = barTimeToExchangeDate(latest.time);
+
       const brentBars = brentTv
-        ? sliceLastDailyBars(brentTv.bars, HISTORY_DAYS)
+        ? filterBarsWithinCalendarDays(
+            brentTv.bars,
+            (bar) => barTimeToExchangeDate(bar.time),
+            HISTORY_CALENDAR_DAYS,
+            latestYmd
+          )
         : [];
       const brent_historical =
         brentBars.length >= 2
@@ -87,16 +97,9 @@ export const getDieselPricesData =
               }))
           : [];
 
-      const sorted = [...bars].toSorted((a, b) => a.time - b.time);
-      const latest = sorted.at(-1);
-      const prev = sorted.at(-2);
-      if (latest === undefined || prev === undefined) {
-        return buildUnavailableDieselPricesPayload(spotUsdNok, exchangeSource);
-      }
       const currentPrice = latest.close;
       const change = currentPrice - prev.close;
       const changePercent = prev.close === 0 ? 0 : (change / prev.close) * 100;
-      const latestYmd = barTimeToExchangeDate(latest.time);
       const spotForLatest = resolveUsdNok(latestYmd);
       const rateDate =
         fxSeries?.sortedDatesAsc.findLast((date) => date <= latestYmd) ?? null;
@@ -140,6 +143,7 @@ export const getDieselPricesData =
                     Math.round(
                       ((bar.close * fx) / DIESEL_LITERS_PER_METRIC_TON) * 100
                     ) / 100,
+                  usd_nok: fx,
                 },
               ];
         }),

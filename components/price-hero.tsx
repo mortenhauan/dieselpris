@@ -8,7 +8,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
+import { isoDateToUtcNoonMs } from "@/lib/chart-time-axis";
+import {
+  DIESEL_LITERS_PER_METRIC_TON_NB,
+  DIESEL_STANDARD_DENSITY_NB,
+} from "@/lib/diesel-prices-payload";
 import { cn } from "@/lib/utils";
 
 const formatUpdatedAt = function formatUpdatedAt(iso: string) {
@@ -40,7 +44,7 @@ const INSTRUMENT_TOOLTIP_DETAIL =
 
 const RAW_NOK_TOOLTIP_SUMMARY = "Estimert råvarepris i kroner per liter";
 
-const RAW_NOK_TOOLTIP_WEIGHT = `Omregning tonn → liter bruker ${DIESEL_LITERS_PER_METRIC_TON} liter per metrisk tonn som fast vekt/tetthet. I praksis varierer liter per tonn litt med temperatur og produkt — tallet her er en forenklet modell.`;
+const RAW_NOK_TOOLTIP_WEIGHT = `Omregning tonn → liter bruker ICE-kontraktens standardtetthet (${DIESEL_STANDARD_DENSITY_NB} kg/l, ${DIESEL_LITERS_PER_METRIC_TON_NB} liter per metrisk tonn). I praksis varierer tettheten litt med temperatur og produkt — tallet her er en forenklet modell.`;
 
 const RAW_NOK_TOOLTIP_FORMULA =
   "Tallet er markedsprisen omregnet fra USD per tonn til kroner per liter. Det er bare råvarekostnad — ikke avgifter, distribusjon, margin eller MVA.";
@@ -75,11 +79,24 @@ const exchangeRateFooterBlurb = function exchangeRateFooterBlurb(
   return " USD → NOK.";
 };
 
+const dutyDateFormatter = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+  year: "numeric",
+});
+
+const formatDutyDate = function formatDutyDate(ymd: string): string {
+  const ms = isoDateToUtcNoonMs(ymd);
+  return Number.isFinite(ms) ? dutyDateFormatter.format(new Date(ms)) : ymd;
+};
+
 interface PriceHeroProps {
   priceUsdMt: number;
   priceNokLiter: number | null;
   priceNokLiterPlusDuties: number | null;
   changePercent: number;
+  dutyReferenceDate: string;
   marketDate: string;
   seoIntro: string;
   isLoading?: boolean;
@@ -253,12 +270,14 @@ export const PriceHero = ({
   priceNokLiter,
   priceNokLiterPlusDuties,
   changePercent,
+  dutyReferenceDate,
   marketDate,
   seoIntro,
   isLoading,
   exchangeSource,
 }: PriceHeroProps) => {
   const formattedTime = formatUpdatedAt(marketDate);
+  const formattedDutyDate = formatDutyDate(dutyReferenceDate);
   const metaRowClass = "mb-8 min-h-12 md:min-h-14";
 
   return (
@@ -399,7 +418,7 @@ export const PriceHero = ({
               </div>
             </div>
             <p className="text-muted-foreground text-sm mt-8 leading-snug">
-              Dette tallet er før{" "}
+              Avgifter per {formattedDutyDate}. Før{" "}
               <Link
                 href="#distribusjon"
                 className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-primary"

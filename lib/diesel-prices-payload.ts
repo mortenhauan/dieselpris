@@ -1,6 +1,12 @@
 import type { IceUlsContractRow } from "@/lib/ice-uls-forward-contracts";
 
-export const DIESEL_LITERS_PER_METRIC_TON = 1176 as const;
+/** ICE Low Sulphur Gasoil standard density (0.845 kg/L at 15 °C: 118.35 m³ per 100 MT). */
+export const DIESEL_STANDARD_DENSITY_KG_PER_LITER = 0.845 as const;
+export const DIESEL_LITERS_PER_METRIC_TON = 1183.5 as const;
+export const DIESEL_LITERS_PER_METRIC_TON_NB =
+  DIESEL_LITERS_PER_METRIC_TON.toLocaleString("nb-NO");
+export const DIESEL_STANDARD_DENSITY_NB =
+  DIESEL_STANDARD_DENSITY_KG_PER_LITER.toLocaleString("nb-NO");
 
 export interface DieselPricesCurrent {
   price_usd_mt: number;
@@ -13,6 +19,7 @@ export interface DieselPricesHistoricalRow {
   date: string;
   price: number;
   price_nok_liter: number;
+  usd_nok: number;
 }
 
 /** ICE Brent, USD per barrel — European crude benchmark. */

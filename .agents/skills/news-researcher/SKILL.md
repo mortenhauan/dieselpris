@@ -139,7 +139,7 @@ then delete the file. Do not commit one-off analysis scripts.
 Formula (same as the live site, `lib/diesel-prices-payload.ts`):
 
 ```
-NOK/liter = (USD/mt × USD/NOK) ÷ 1176
+NOK/liter = (USD/mt × USD/NOK) ÷ 1183.5
 ```
 
 This is an indicative commodity component derived from futures, not a local

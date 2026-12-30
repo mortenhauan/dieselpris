@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
 import { Header } from "@/components/header";
+import {
+  DIESEL_LITERS_PER_METRIC_TON_NB,
+  DIESEL_STANDARD_DENSITY_NB,
+} from "@/lib/diesel-prices-payload";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata: Metadata = {
@@ -29,8 +33,9 @@ const Page = () => (
         </p>
         <p>
           Omregning til kroner bruker Norges Banks siste publiserte USD/NOK-kurs
-          på eller før børsdagen og en fast antakelse om 1176 liter per tonn.
-          Mangler valutakursen, vises ikke NOK-beregningen.
+          på eller før børsdagen og ICE-kontraktens standardtetthet på{" "}
+          {DIESEL_STANDARD_DENSITY_NB} kg/l ({DIESEL_LITERS_PER_METRIC_TON_NB}{" "}
+          liter per tonn). Mangler valutakursen, vises ikke NOK-beregningen.
         </p>
         <p>
           Pumpeprisestimatet legger til offentlige avgiftssatser, MVA og et

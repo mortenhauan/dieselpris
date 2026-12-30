@@ -18,7 +18,6 @@ import {
   isoDateToUtcNoonMs,
   monthStartTimestampsUtc,
 } from "@/lib/chart-time-axis";
-import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
 import type {
   BrentHistoricalRow,
   DieselPricesHistoricalRow,
@@ -44,21 +43,6 @@ interface TimeSeriesRow extends MergedRow {
   timeMs: number;
 }
 
-const impliedUsdNokFromGasoilRow = function impliedUsdNokFromGasoilRow(
-  priceUsdMt: number,
-  nokPerLiter: number
-): number | null {
-  if (!Number.isFinite(priceUsdMt) || priceUsdMt <= 0) {
-    return null;
-  }
-  const gasoilNokMt = nokPerLiter * DIESEL_LITERS_PER_METRIC_TON;
-  if (!Number.isFinite(gasoilNokMt) || gasoilNokMt <= 0) {
-    return null;
-  }
-  const v = gasoilNokMt / priceUsdMt;
-  return Number.isFinite(v) ? v : null;
-};
-
 const mergeGasoilBrentByDate = function mergeGasoilBrentByDate(
   historical: DieselPricesHistoricalRow[],
   brent: BrentHistoricalRow[]
@@ -74,27 +58,25 @@ const mergeGasoilBrentByDate = function mergeGasoilBrentByDate(
       if (row === undefined || brUsd === undefined) {
         return false;
       }
-      if (!(brUsd > 0 && Number.isFinite(brUsd))) {
-        return false;
-      }
-      const fx = impliedUsdNokFromGasoilRow(row.price, row.price_nok_liter);
-      return fx !== null;
+      return (
+        brUsd > 0 &&
+        Number.isFinite(brUsd) &&
+        row.price > 0 &&
+        Number.isFinite(row.price) &&
+        row.usd_nok > 0 &&
+        Number.isFinite(row.usd_nok)
+      );
     })
     .toSorted((a, b) => a.localeCompare(b));
 
   return dates.map((date) => {
     const row = gasoilByDate.get(date) as DieselPricesHistoricalRow;
     const brUsd = brentByDate.get(date) as number;
-    const usdNok = impliedUsdNokFromGasoilRow(row.price, row.price_nok_liter);
-    if (usdNok === null) {
-      throw new Error("mergeGasoilBrentByDate: forventet gyldig USD/NOK");
-    }
-    const gasoilNokMt = row.price_nok_liter * DIESEL_LITERS_PER_METRIC_TON;
     return {
-      brent_nok_bbl: brUsd * usdNok,
+      brent_nok_bbl: brUsd * row.usd_nok,
       brent_usd_bbl: brUsd,
       date,
-      gasoil_nok_mt: gasoilNokMt,
+      gasoil_nok_mt: row.price * row.usd_nok,
       gasoil_usd_mt: row.price,
     };
   });

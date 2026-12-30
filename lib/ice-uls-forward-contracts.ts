@@ -76,15 +76,58 @@ const subtractBusinessDaysUTC = function subtractBusinessDaysUTC(
   return result;
 };
 
-const currentForwardStartOffset = function currentForwardStartOffset(
+const londonClockFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23",
+  minute: "2-digit",
+  month: "2-digit",
+  second: "2-digit",
+  timeZone: "Europe/London",
+  year: "numeric",
+});
+
+const getLondonClockParts = function getLondonClockParts(now: Date): {
+  year: number;
+  month0: number;
+  ymd: string;
+  secondsIntoDay: number;
+} {
+  const parts = new Map(
+    londonClockFormatter.formatToParts(now).map((p) => [p.type, p.value])
+  );
+  const year = Number(parts.get("year"));
+  const month = parts.get("month") ?? "01";
+  const day = parts.get("day") ?? "01";
+  const hour = Number(parts.get("hour"));
+  const minute = Number(parts.get("minute"));
+  const second = Number(parts.get("second"));
+  return {
+    month0: Number(month) - 1,
+    secondsIntoDay: hour * 3600 + minute * 60 + second,
+    year,
+    ymd: `${year}-${month}-${day}`,
+  };
+};
+
+/** ICE Low Sulphur Gasoil ceases trading at 12:00 London time, 2 business days before the 14th. */
+export const currentForwardStartOffset = function currentForwardStartOffset(
   now: Date
 ): number {
+  const london = getLondonClockParts(now);
   const monthCeaseDate = subtractBusinessDaysUTC(
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 14, 12)),
+    new Date(Date.UTC(london.year, london.month0, 14, 12)),
     2
   );
+  const ceaseYmd = monthCeaseDate.toISOString().slice(0, 10);
 
-  return now.getTime() > monthCeaseDate.getTime() ? 1 : 0;
+  if (london.ymd > ceaseYmd) {
+    return 1;
+  }
+  if (london.ymd === ceaseYmd && london.secondsIntoDay > 12 * 3600) {
+    return 1;
+  }
+  return 0;
 };
 
 const ulsTvSymbol = function ulsTvSymbol(year: number, month0: number): string {
@@ -158,8 +201,9 @@ export const fetchNextSixIceUlsMonthlyContracts =
   async function fetchNextSixIceUlsMonthlyContracts(
     now: Date = new Date()
   ): Promise<IceUlsContractRow[]> {
-    const y0 = now.getUTCFullYear();
-    const m0 = now.getUTCMonth();
+    const london = getLondonClockParts(now);
+    const y0 = london.year;
+    const m0 = london.month0;
     const startOffset = currentForwardStartOffset(now);
     const slots = Array.from({ length: FORWARD_MONTHS }, (_, i) =>
       addCalendarMonthsUTC(y0, m0, startOffset + i)

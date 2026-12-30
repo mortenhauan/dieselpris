@@ -10,7 +10,10 @@ import { PriceHero, PriceHeroUnavailable } from "@/components/price-hero";
 import { RegionalMargins } from "@/components/regional-margins";
 import { TaxBreakdown } from "@/components/tax-breakdown";
 import { TaxExplainer } from "@/components/tax-explainer";
-import { DIESEL_LITERS_PER_METRIC_TON } from "@/lib/diesel-prices-payload";
+import {
+  DIESEL_LITERS_PER_METRIC_TON_NB,
+  DIESEL_STANDARD_DENSITY_NB,
+} from "@/lib/diesel-prices-payload";
 import { getDieselPricesData } from "@/lib/get-diesel-prices";
 import {
   getOsloDutyDate,
@@ -71,6 +74,7 @@ export const DieselPricesStream = async ({
       {hasLive ? (
         <PriceHero
           changePercent={currentPrice.change_percent}
+          dutyReferenceDate={dutyReferenceDate}
           exchangeSource={data.exchange_rate.source}
           priceNokLiter={currentPrice.price_nok_liter}
           priceNokLiterPlusDuties={priceNokLiterPlusDuties}
@@ -280,10 +284,10 @@ export const DieselPricesStream = async ({
                 USD per metrisk tonn (MT)
               </strong>
               . For å få literpris i Norge regnes det om fra tonn til liter (1
-              MT = ca. {DIESEL_LITERS_PER_METRIC_TON} liter diesel som fast
-              antagelse — faktisk tetthet kan variere litt) og fra USD til NOK
-              ut fra Norges Banks siste publiserte valutakurs på eller før
-              børsdagen.
+              MT = {DIESEL_LITERS_PER_METRIC_TON_NB} liter diesel ved
+              ICE-kontraktens standardtetthet på {DIESEL_STANDARD_DENSITY_NB}{" "}
+              kg/l — faktisk tetthet kan variere litt) og fra USD til NOK ut fra
+              Norges Banks siste publiserte valutakurs på eller før børsdagen.
             </p>
             {hasLive && rawPrice !== null ? (
               <p data-nosnippet>

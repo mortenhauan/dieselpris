@@ -187,11 +187,8 @@ export const getOsloDutyDate = (at: Date): string =>
   osloDutyDateFormatter.format(at);
 
 const normalizeRateDate = function normalizeRateDate(
-  atDate?: string | Date
-): string | null {
-  if (!atDate) {
-    return null;
-  }
+  atDate: string | Date
+): string {
   if (typeof atDate === "string") {
     return atDate.slice(0, 10);
   }
@@ -199,12 +196,9 @@ const normalizeRateDate = function normalizeRateDate(
 };
 
 export const getPumpPriceRates = function getPumpPriceRates(
-  atDate?: string | Date
+  atDate: string | Date
 ): PumpPriceRates {
   const targetDate = normalizeRateDate(atDate);
-  if (!targetDate) {
-    return PUMP_PRICE_RATE_SCHEDULE.at(-1) ?? FIRST_PUMP_PRICE_RATES;
-  }
 
   let match = FIRST_PUMP_PRICE_RATES;
   for (const period of PUMP_PRICE_RATE_SCHEDULE) {
@@ -216,12 +210,9 @@ export const getPumpPriceRates = function getPumpPriceRates(
 };
 
 export const getAnleggsdieselRates = function getAnleggsdieselRates(
-  atDate?: string | Date
+  atDate: string | Date
 ): ComparisonDieselRates {
   const targetDate = normalizeRateDate(atDate);
-  if (!targetDate) {
-    return ANLEGGSDIESEL_RATE_SCHEDULE.at(-1) ?? FIRST_ANLEGGSDIESEL_RATES;
-  }
 
   let match = FIRST_ANLEGGSDIESEL_RATES;
   for (const period of ANLEGGSDIESEL_RATE_SCHEDULE) {
@@ -235,12 +226,9 @@ export const getAnleggsdieselRates = function getAnleggsdieselRates(
 const resolveComparisonRates = function resolveComparisonRates(
   schedule: readonly ScheduledComparisonDieselRates[],
   fallback: ComparisonDieselRates,
-  atDate?: string | Date
+  atDate: string | Date
 ): ComparisonDieselRates {
   const targetDate = normalizeRateDate(atDate);
-  if (!targetDate) {
-    return schedule.at(-1) ?? fallback;
-  }
   let match = fallback;
   for (const period of schedule) {
     if (period.effectiveFrom <= targetDate) {
@@ -250,21 +238,21 @@ const resolveComparisonRates = function resolveComparisonRates(
   return match;
 };
 
-export const getFiskeFjerneFarvannRates = (atDate?: string | Date) =>
+export const getFiskeFjerneFarvannRates = (atDate: string | Date) =>
   resolveComparisonRates(
     FISKE_FJERNE_RATE_SCHEDULE,
     FIRST_FISKE_FJERNE_RATES,
     atDate
   );
 
-export const getFiskeNaereOgFjerneFarvannRates = (atDate?: string | Date) =>
+export const getFiskeNaereOgFjerneFarvannRates = (atDate: string | Date) =>
   resolveComparisonRates(
     FISKE_NAERE_OG_FJERNE_RATE_SCHEDULE,
     FIRST_FISKE_NAERE_OG_FJERNE_RATES,
     atDate
   );
 
-export const getFiskeKunNaereFarvannRates = (atDate?: string | Date) =>
+export const getFiskeKunNaereFarvannRates = (atDate: string | Date) =>
   resolveComparisonRates(
     FISKE_KUN_NAERE_RATE_SCHEDULE,
     FIRST_FISKE_KUN_NAERE_RATES,
@@ -274,7 +262,7 @@ export const getFiskeKunNaereFarvannRates = (atDate?: string | Date) =>
 const distributionNokPerLiterForEstimate =
   function distributionNokPerLiterForEstimate(
     regionId: RegionId | undefined,
-    atDate?: string | Date
+    atDate: string | Date
   ): number {
     const pumpRates = getPumpPriceRates(atDate);
     return regionId
@@ -293,11 +281,6 @@ const totalNokPerLiterFromRawDistributionAndRates =
     const mva = beforeMva * rates.mvaRate;
     return beforeMva + mva;
   };
-
-export const VEIBRUKSAVGIFT = getPumpPriceRates().veibruks;
-export const CO2_AVGIFT = getPumpPriceRates().co2;
-export const MVA_RATE = getPumpPriceRates().mvaRate;
-export const DISTRIBUTION_MARGIN = getPumpPriceRates().defaultDistribution;
 
 export type PumpPriceLayerKey =
   | "raw"
@@ -349,8 +332,8 @@ const pumpPriceComponentsWithRates = function pumpPriceComponentsWithRates(
 
 export const pumpPriceComponents = function pumpPriceComponents(
   rawNokPerLiter: number,
-  regionId?: RegionId,
-  atDate?: string | Date
+  regionId: RegionId | undefined,
+  atDate: string | Date
 ): PumpPriceComponents {
   return pumpPriceComponentsWithRates(
     rawNokPerLiter,
@@ -363,7 +346,7 @@ export const pumpPriceComponents = function pumpPriceComponents(
 export const rawPlusPublicDutiesNokPerLiter =
   function rawPlusPublicDutiesNokPerLiter(
     rawNokPerLiter: number,
-    atDate?: string | Date
+    atDate: string | Date
   ): number {
     const rates = getPumpPriceRates(atDate);
     const beforeMva = rawNokPerLiter + rates.veibruks + rates.co2;
@@ -375,8 +358,8 @@ export const estimateComparisonPriceNokPerLiter =
   function estimateComparisonPriceNokPerLiter(
     rawNokPerLiter: number,
     rates: ComparisonDieselRates,
-    regionId?: RegionId,
-    atDate?: string | Date
+    regionId: RegionId | undefined,
+    atDate: string | Date
   ): number {
     const distribution = distributionNokPerLiterForEstimate(regionId, atDate);
     return totalNokPerLiterFromRawDistributionAndRates(
@@ -389,8 +372,8 @@ export const estimateComparisonPriceNokPerLiter =
 export const estimateAnleggsdieselPriceNokPerLiter =
   function estimateAnleggsdieselPriceNokPerLiter(
     rawNokPerLiter: number,
-    regionId?: RegionId,
-    atDate?: string | Date
+    regionId: RegionId | undefined,
+    atDate: string | Date
   ): number {
     return estimateComparisonPriceNokPerLiter(
       rawNokPerLiter,

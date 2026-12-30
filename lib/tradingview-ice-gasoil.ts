@@ -145,8 +145,11 @@ export const fetchIceDailyBarsFromTradingView =
       }
     }, hardTimeoutMs);
 
+    // Keep unadjusted front-month closes: additive back-adjustment shifts
+    // historical quotes across contract rolls, distorting past pump-price
+    // estimates and log-scale percentage comparisons.
     chart.setMarket(symbol, {
-      backAdjustment: true,
+      backAdjustment: false,
       count: barCount,
       timeframe,
     });

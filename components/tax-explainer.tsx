@@ -51,20 +51,32 @@ export const TaxExplainer = ({
     (dutyReferenceDate >= "2026-09-01" && !current2027);
 
   const veibruksTrend = (() => {
-    if (rates.veibruks === 0) {
-      return "0 kr/L i perioden 1. april–31. august 2026";
+    if (current2027) {
+      return "Ned fra 2,28 kr (ordinær 2026)";
     }
-    if (rates.veibruks <= 2.69) {
+    if (rates.veibruks === 0) {
+      return "0 kr/l i perioden 1. april–31. august 2026";
+    }
+    if (current2026Ordinary) {
+      return "Ned fra 2,69 kr (2025)";
+    }
+    if (current2025) {
       return "Ned fra 2,71 kr (2024)";
     }
     return "";
   })();
 
   const co2Trend = (() => {
-    if (rates.co2 === 3.09) {
-      return "Vedtatt fra 1. mai–31. august 2026";
+    if (current2027) {
+      return "Opp fra 4,42 kr (ordinær 2026)";
     }
-    if (rates.co2 >= 4.4) {
+    if (rates.co2 === 3.09) {
+      return "Redusert 1. mai–31. august 2026";
+    }
+    if (current2026Ordinary || current2026April) {
+      return "Opp fra 3,79 kr (2025)";
+    }
+    if (current2025) {
       return "Opp fra 3,17 kr (2024)";
     }
     return "Justeres i budsjettrunder";
@@ -176,18 +188,53 @@ export const TaxExplainer = ({
 
         <div className="mb-12 rounded-2xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground">
-            De midlertidige avgiftskuttene er avsluttet
+            {current2027
+              ? "Avgiftssatsene for 2027 gjelder nå"
+              : "Nye avgiftssatser fra 1. januar 2027"}
           </p>
           <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            Veibruksavgiften var 0 kr/l fra 1. april til 31. august 2026. Fra 1.
-            mai til 31. august var CO₂-avgiften 3,09 kr/l for autodiesel og 1,92
-            kr/l for anleggsdiesel. Fra 1. september til 31. desember 2026 var
-            satsene 2,28 kr/l i veibruksavgift og 4,42 kr/l i CO₂-avgift for
-            autodiesel. Historiske beregninger bruker satsene for hver enkelt
-            dato.
+            {current2027 ? (
+              <>
+                Fra 1. januar 2027 er veibruksavgiften på autodiesel 0,84 kr/l
+                og den generelle CO₂-avgiften på mineralolje 5,13 kr/l — samlet
+                5,97 kr/l før MVA (73 øre lavere enn de ordinære satsene i 2026
+                på 2,28 og 4,42 kr/l). Historiske beregninger bruker satsene for
+                hver enkelt dato, inkludert de midlertidige kuttene våren og
+                sommeren 2026.
+              </>
+            ) : (
+              <>
+                Til og med 31. desember 2026 gjelder 2,28 kr/l i veibruksavgift
+                og 4,42 kr/l i CO₂-avgift for fossil autodiesel. Fra 1. januar
+                2027 kuttes veibruksavgiften til 0,84 kr/l, mens den generelle
+                CO₂-avgiften øker til 5,13 kr/l — samlet 73 øre lavere per liter
+                før MVA. Historiske beregninger bruker satsene for hver enkelt
+                dato, inkludert de midlertidige kuttene våren og sommeren 2026
+                (0 kr/l i veibruksavgift 1. april–31. august og redusert
+                CO₂-avgift 1. mai–31. august).
+              </>
+            )}
           </p>
           <p className="mt-3 text-xs text-muted-foreground">
             Kilder:{" "}
+            <a
+              className="text-foreground underline underline-offset-2"
+              href="https://www.stortinget.no/no/Saker-og-publikasjoner/Vedtak/Vedtak/Sak/?p=200450"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Stortinget (vedtak 326 og 331)
+            </a>
+            {", "}
+            <a
+              className="text-foreground underline underline-offset-2"
+              href="https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/avgiftssatser-2027/id3173439/"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Regjeringen (avgiftssatser 2027)
+            </a>
+            {" og "}
             <a
               className="text-foreground underline underline-offset-2"
               href="https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/saravgifter/om/mineralske-produkter/"
@@ -195,15 +242,6 @@ export const TaxExplainer = ({
               target="_blank"
             >
               Skatteetaten
-            </a>
-            {" og "}
-            <a
-              className="text-foreground underline underline-offset-2"
-              href="https://www.regjeringen.no/no/aktuelt/forskrift-om-redusert-co2-avgift-trer-i-kraft-1.-mai/id3158130/"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              Finansdepartementet
             </a>
             .
           </p>
@@ -351,7 +389,7 @@ export const TaxExplainer = ({
               mineraloljeprodukter eller avvikende svovelinnhold kan være
               annerledes. Se satser og regelverk hos{" "}
               <a
-                href="https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/avgiftssatser-2026/id3121982/"
+                href="https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/avgiftssatser-2027/id3173439/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-foreground underline underline-offset-2 hover:no-underline"

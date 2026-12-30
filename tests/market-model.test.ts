@@ -3,7 +3,11 @@ import { test } from "node:test";
 
 import { buildUnavailableDieselPricesPayload } from "../lib/diesel-prices-payload";
 import { expandHistoricalTradingToCalendarDays } from "../lib/expand-historical-to-calendar-days";
-import { observedMarketBars } from "../lib/market-observations";
+import { currentForwardStartOffset } from "../lib/ice-uls-forward-contracts";
+import {
+  filterBarsWithinCalendarDays,
+  observedMarketBars,
+} from "../lib/market-observations";
 import {
   fetchNorgesBankUsdNokSeries,
   usdNokOnOrBefore,
@@ -44,6 +48,20 @@ test("upcoming exchange-session placeholders are never presented as observed quo
   );
   assert.equal(bars.length, 1);
   assert.equal(bars[0].close, 1287.5);
+});
+
+test("90-day history window filters by calendar days rather than trading bar count", () => {
+  const rows = [
+    { date: "2026-08-26" },
+    { date: "2026-10-01" },
+    { date: "2026-10-02" },
+    { date: "2026-12-30" },
+  ];
+  const filtered = filterBarsWithinCalendarDays(rows, (row) => row.date, 90);
+  assert.deepEqual(
+    filtered.map((row) => row.date),
+    ["2026-10-02", "2026-12-30"]
+  );
 });
 
 test("weekends use the last published FX observation, never a future rate", () => {
@@ -126,18 +144,29 @@ test("temporary road and CO2 duty changes land on the effective calendar day", (
 
 test("calendar filling applies duties daily but ends at the last real quote", () => {
   const rows = expandHistoricalTradingToCalendarDays([
-    { date: "2026-04-30", price: 1176, price_nok_liter: 10 },
-    { date: "2026-05-04", price: 1293.6, price_nok_liter: 11 },
+    { date: "2026-04-30", price: 1183.5, price_nok_liter: 10, usd_nok: 10 },
+    { date: "2026-05-04", price: 1301.85, price_nok_liter: 11, usd_nok: 10 },
   ]);
   assert.equal(rows.length, 5);
   assert.equal(rows.at(-1)?.date, "2026-05-04");
   const holiday = rows.find((row) => row.date === "2026-05-01");
   assert.ok(holiday);
   assert.equal(holiday.price_nok_liter, 10);
+  assert.equal(holiday.usd_nok, 10);
   assert.equal(
     pumpPriceComponents(holiday.price_nok_liter, "national", holiday.date).co2,
     3.09
   );
+});
+
+test("ICE forward rollover follows 12:00 Europe/London time in both GMT and BST", () => {
+  // July 2026: 14th is Tuesday → 2 business days before is Friday 10 July (BST = UTC+1).
+  // 11:00 UTC is 12:00 London; 11:01 UTC is 12:01 London (past cease trading).
+  assert.equal(currentForwardStartOffset(new Date("2026-07-10T11:00:00Z")), 0);
+  assert.equal(currentForwardStartOffset(new Date("2026-07-10T11:01:00Z")), 1);
+  // December 2026: 14th is Monday → 2 business days before is Thursday 10 Dec (GMT = UTC+0).
+  assert.equal(currentForwardStartOffset(new Date("2026-12-10T12:00:00Z")), 0);
+  assert.equal(currentForwardStartOffset(new Date("2026-12-10T12:01:00Z")), 1);
 });
 
 test("adopted 2027 road diesel duties take effect on 1 January", () => {
